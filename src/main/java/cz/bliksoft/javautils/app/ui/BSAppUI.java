@@ -16,6 +16,7 @@ import cz.bliksoft.javautils.app.ui.builder.AcceleratorManager;
 import cz.bliksoft.javautils.app.ui.builder.UIComposer;
 import cz.bliksoft.javautils.app.ui.interfaces.IStackedComponent;
 import cz.bliksoft.javautils.app.ui.utils.StageAutoSizer;
+import cz.bliksoft.javautils.app.ui.utils.state.FxStateManager;
 import cz.bliksoft.javautils.app.ui.utils.state.binders.StageStateBinder;
 import cz.bliksoft.javautils.context.AbstractContextListener;
 import cz.bliksoft.javautils.context.Context;
@@ -97,6 +98,9 @@ public class BSAppUI extends ModuleBase {
 	// public SimpleObjectProperty<Node> rootNode = new
 	// SimpleObjectProperty<Node>();
 	public static BorderPane mainPane = null;
+
+	/** Saved state of the main window's components with a state key. */
+	private final FxStateManager mainState = new FxStateManager("@main");
 
 	/**
 	 * Sets the primary stage. Called once by the application entry point before
@@ -472,8 +476,12 @@ public class BSAppUI extends ModuleBase {
 
 							@Override
 							public void fired(ContextChangedEvent<Node> event) {
+								Node old = mainPane.getCenter();
+								if (old != null)
+									mainState.persistState(old);
 								mainPane.setCenter(null);
 								if (event.isNewNotNull()) {
+									mainState.restoreState(event.getNewValue());
 									mainPane.setCenter(event.getNewValue());
 								}
 								StageAutoSizer.autoSize();
@@ -482,6 +490,9 @@ public class BSAppUI extends ModuleBase {
 			}
 
 			StageStateBinder.restore(mainStage, "@main");
+			// components with a state key (XML attribute stateKey)
+			if (mainStage.getScene() != null)
+				mainState.restoreState(mainStage.getScene().getRoot());
 
 			// StageStateBinder.restore() above has no matching save — nothing
 			// previously persisted the main window's position/size back on close.
@@ -492,6 +503,8 @@ public class BSAppUI extends ModuleBase {
 			Context.getRoot().addEventListener(new EventListener<AppClosedEvent>(AppClosedEvent.class, "BSAppUI") {
 				@Override
 				public void fired(AppClosedEvent event) {
+					if (mainStage.getScene() != null)
+						mainState.persistState(mainStage.getScene().getRoot());
 					StageStateBinder.save(mainStage, "@main");
 				}
 			});

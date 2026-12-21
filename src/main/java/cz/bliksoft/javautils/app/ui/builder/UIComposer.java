@@ -32,6 +32,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
+import cz.bliksoft.javautils.app.ui.utils.state.FxStateMeta;
 import cz.bliksoft.javautils.fx.controls.split.MultiSplitPane;
 import cz.bliksoft.javautils.fx.controls.split.SplitSlot;
 import javafx.scene.control.SplitPane;
@@ -399,6 +400,14 @@ public final class UIComposer {
 		String id = definition.getAttribute("id", null);
 		if (id != null)
 			node.setId(id);
+
+		// saved UI state (split dividers, table columns, ...), see FxStateManager
+		String stateKey = definition.getAttribute("stateKey", null);
+		if (stateKey != null && !stateKey.isBlank())
+			FxStateMeta.key(node, stateKey.trim());
+		String stateCtx = definition.getAttribute("stateCtx", null);
+		if (stateCtx != null && !stateCtx.isBlank())
+			FxStateMeta.ctx(node, stateCtx.trim());
 
 		Boolean focusTraversable = definition.getBool("focusTraversable");
 		if (focusTraversable != null)
