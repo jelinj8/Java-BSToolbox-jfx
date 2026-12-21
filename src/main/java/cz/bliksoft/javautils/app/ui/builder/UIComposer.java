@@ -15,6 +15,7 @@ import cz.bliksoft.javautils.exceptions.InitializationException;
 import cz.bliksoft.javautils.fx.tools.ImageUtils;
 import cz.bliksoft.javautils.xmlfilesystem.FileLoader;
 import cz.bliksoft.javautils.xmlfilesystem.FileObject;
+import javafx.geometry.Dimension2D;
 import javafx.geometry.HPos;
 import javafx.geometry.Insets;
 import javafx.geometry.Pos;
@@ -128,6 +129,16 @@ public final class UIComposer {
 	}
 
 	public static void buildUI(FileObject file, Stage stage) {
+		buildUI(file, stage, null);
+	}
+
+	/**
+	 * Builds the UI into the stage. A non-null {@code sceneSize} (e.g.
+	 * {@code StageStateBinder.savedSceneSize}) creates the scene at that size, so
+	 * its first layout happens at the size the restored window will have. Scene
+	 * definitions (SceneBorder, ...) keep their own size.
+	 */
+	public static void buildUI(FileObject file, Stage stage, Dimension2D sceneSize) {
 		UIBuildContext ctx = new UIBuildContext();
 		UiProduct product;
 		try {
@@ -139,10 +150,11 @@ public final class UIComposer {
 				throw new InitializationException(
 						"Failed to build UI, failed on " + ctx.currentBuildObject.getFullPath(), e);
 		}
-		attachToStage(stage, product, file, ctx);
+		attachToStage(stage, product, file, ctx, sceneSize);
 	}
 
-	private static void attachToStage(Stage stage, UiProduct product, FileObject file, UIBuildContext ctx) {
+	private static void attachToStage(Stage stage, UiProduct product, FileObject file, UIBuildContext ctx,
+			Dimension2D sceneSize) {
 		applyStageAttribs(stage, file);
 
 		if (product instanceof UiSceneProduct sp) {
@@ -154,7 +166,8 @@ public final class UIComposer {
 
 		Node node = product.getNodeContext();
 		Parent root = (node instanceof Parent p) ? p : new StackPane(node);
-		Scene scn = new Scene(root);
+		Scene scn = sceneSize != null ? new Scene(root, sceneSize.getWidth(), sceneSize.getHeight())
+				: new Scene(root);
 		applySceneAttribs(scn, file);
 
 		// Title from attributes

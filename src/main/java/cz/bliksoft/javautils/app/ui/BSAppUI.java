@@ -38,6 +38,7 @@ import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.event.Event;
+import javafx.geometry.Dimension2D;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Node;
 import javafx.scene.Parent;
@@ -422,8 +423,13 @@ public class BSAppUI extends ModuleBase {
 		// host the main window: an externally-supplied root takes precedence; otherwise
 		// compose one from a /core/ui/main definition. Either way the shared wiring
 		// below (close/title/state/show) applies. With neither, the app owns the stage.
+		// the scene is created at the saved content size: JavaFX lays it out at
+		// its own size when shown, so the first layout is at the final size
+		Dimension2D sceneSize = StageStateBinder.savedSceneSize("@main");
 		if (mainStage != null && externalRoot != null) {
-			Scene scene = externalRoot instanceof Parent p ? new Scene(p) : new Scene(new StackPane(externalRoot));
+			Parent rootParent = externalRoot instanceof Parent p ? p : new StackPane(externalRoot);
+			Scene scene = sceneSize != null ? new Scene(rootParent, sceneSize.getWidth(), sceneSize.getHeight())
+					: new Scene(rootParent);
 			mainStage.setScene(scene);
 			AcceleratorManager accelerators = new AcceleratorManager();
 			accelerators.attach(scene);
@@ -431,7 +437,7 @@ public class BSAppUI extends ModuleBase {
 			StageAutoSizer.install(mainStage);
 			mainUiBuilt = true;
 		} else if (mainStage != null && mainNode != null) {
-			UIComposer.buildUI(mainNode, mainStage);
+			UIComposer.buildUI(mainNode, mainStage, sceneSize);
 			StageAutoSizer.install(mainStage);
 			mainUiBuilt = true;
 		}
@@ -489,7 +495,8 @@ public class BSAppUI extends ModuleBase {
 						});
 			}
 
-			StageStateBinder.restore(mainStage, "@main");
+			// before show() (install()), so the window opens at its saved bounds
+			StageStateBinder.restoreNow(mainStage, "@main");
 			// components with a state key (XML attribute stateKey)
 			if (mainStage.getScene() != null)
 				mainState.restoreState(mainStage.getScene().getRoot());
