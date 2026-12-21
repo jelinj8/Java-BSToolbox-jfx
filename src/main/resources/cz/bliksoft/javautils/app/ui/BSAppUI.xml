@@ -56,6 +56,8 @@
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.ScrollPaneFileLoader" />
 		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.MultiSplitPaneFileLoader" />
+		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.SplitPaneFileLoader" />
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.StackPaneFileLoader" />

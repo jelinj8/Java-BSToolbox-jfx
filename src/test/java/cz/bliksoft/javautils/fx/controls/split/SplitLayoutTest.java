@@ -111,6 +111,18 @@ class SplitLayoutTest {
 	}
 
 	@Test
+	void slotsAreParsedFromText() {
+		assertEquals(SplitSlot.Mode.PIXELS, SplitSlot.parse("px:220").getMode());
+		assertEquals(220, SplitSlot.parse(" px: 220 ").getValue(), E);
+		assertEquals(30, SplitSlot.parse("pct:30").getValue(), E);
+		assertEquals(SplitSlot.Mode.PERCENT, SplitSlot.parse("pct:30").getMode());
+		assertEquals(SplitSlot.Mode.REST, SplitSlot.parse("rest").getMode());
+		assertEquals(SplitSlot.Mode.REST, SplitSlot.parse(null).getMode());
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SplitSlot.parse("220"));
+		org.junit.jupiter.api.Assertions.assertThrows(IllegalArgumentException.class, () -> SplitSlot.parse("px:x"));
+	}
+
+	@Test
 	void stateRoundTripAndMismatch() {
 		SplitSlot left = SplitSlot.pixels(200).collapsible(true);
 		SplitSlot mid = SplitSlot.percent(30);

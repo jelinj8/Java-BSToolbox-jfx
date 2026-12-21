@@ -32,6 +32,8 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
+import cz.bliksoft.javautils.fx.controls.split.MultiSplitPane;
+import cz.bliksoft.javautils.fx.controls.split.SplitSlot;
 import javafx.scene.control.SplitPane;
 import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
@@ -571,6 +573,21 @@ public final class UIComposer {
 		if (parent instanceof BorderPane bp) {
 			String region = childEntry.getAttribute("region", "center");
 			setBorderRegion(bp, region, child, childEntry);
+			return;
+		}
+
+		// MultiSplitPane: add item with its slot
+		if (parent instanceof MultiSplitPane msp) {
+			SplitSlot slot = SplitSlot.parse(childEntry.getAttribute("slot", null));
+			Double min = childEntry.getDouble("slot.min", null);
+			if (min != null)
+				slot.min(min);
+			Double max = childEntry.getDouble("slot.max", null);
+			if (max != null)
+				slot.max(max);
+			slot.collapsible(Boolean.TRUE.equals(childEntry.getBool("slot.collapsible", false)));
+			msp.add(child, slot);
+			applyCommonChildConstraints(parent, child, childEntry);
 			return;
 		}
 

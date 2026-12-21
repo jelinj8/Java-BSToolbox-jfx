@@ -112,6 +112,27 @@ public final class SplitSlot {
 		return collapsible;
 	}
 
+	/**
+	 * A slot from text: {@code px:220}, {@code pct:30} or {@code rest}; blank
+	 * gives {@code rest}.
+	 *
+	 * @throws IllegalArgumentException for other text
+	 */
+	public static SplitSlot parse(String text) {
+		String t = text == null ? "" : text.trim();
+		if (t.isEmpty() || t.equals("rest"))
+			return rest();
+		try {
+			if (t.startsWith("px:"))
+				return pixels(Double.parseDouble(t.substring(3).trim()));
+			if (t.startsWith("pct:"))
+				return percent(Double.parseDouble(t.substring(4).trim()));
+		} catch (NumberFormatException e) {
+			// reported below
+		}
+		throw new IllegalArgumentException("Slot must be px:<pixels>, pct:<percent> or rest: " + text);
+	}
+
 	// ---------------------------------------------------------------- state
 
 	/**
