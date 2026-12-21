@@ -303,6 +303,9 @@ public final class UIComposer {
 
 				attach(parent.getNodeContext(), entry, child.getNodeContext(), childFile, ctx);
 			}
+
+			if (FileLoader.getLoader(entry) instanceof ChildrenAwareLoader cal)
+				cal.afterChildren(n, entry);
 			return parent;
 		} finally {
 			UIBuildContextHolder.clear();
