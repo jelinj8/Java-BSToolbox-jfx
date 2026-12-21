@@ -5,6 +5,7 @@ import javafx.scene.Parent;
 
 import java.util.*;
 
+import cz.bliksoft.javautils.app.ui.utils.state.binders.MultiSplitPaneBinder;
 import cz.bliksoft.javautils.app.ui.utils.state.binders.SplitPaneBinder;
 import cz.bliksoft.javautils.app.ui.utils.state.binders.TableViewBinder;
 import cz.bliksoft.javautils.app.ui.utils.state.binders.TreeTableViewBinder;
@@ -19,6 +20,7 @@ public final class FxStateManager {
 
 		// zaregistruj bindery
 		binders.add(new SplitPaneBinder());
+		binders.add(new MultiSplitPaneBinder());
 		binders.add(new TableViewBinder());
 		binders.add(new TreeTableViewBinder());
 		// add další: TabPaneBinder, ScrollPaneBinder, ...
