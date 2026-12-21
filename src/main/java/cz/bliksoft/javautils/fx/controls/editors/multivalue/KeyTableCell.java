@@ -12,13 +12,17 @@ import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ObservableBooleanValue;
 import javafx.collections.FXCollections;
 import javafx.collections.transformation.FilteredList;
+import javafx.event.EventHandler;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
+import javafx.scene.control.ListCell;
+import javafx.scene.control.ListView;
 import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
 
@@ -33,7 +37,8 @@ import javafx.scene.input.KeyEvent;
  * Keys are unique - it's a map editor: the registry's keys are proposed sorted
  * by name (ignoring case), only those no other row uses yet and - while a key
  * is typed - only those containing the typed text (see {@link KeyProposals});
- * a picked proposal is committed at once. Committing a key another row already
+ * a proposal clicked in the list is committed at once, one highlighted with the
+ * arrow keys on ENTER / TAB. Committing a key another row already
  * has is rejected (the edit is cancelled and that other row gets selected
  * instead).
  */
@@ -102,30 +107,87 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 			FilteredList<String> proposals = new FilteredList<>(FXCollections.observableArrayList(KeyProposals
 					.available(registry.keySet(), k -> !k.equals(originalKey) && findOtherEntryWithKey(k) != null)));
 			ComboBox<String> combo = new ComboBox<>(proposals);
+			// the row highlighted with the arrow keys (-1 = none); tracked here, as the
+			// combo selects a row of its own when its list opens or changes
+			int[] highlight = { -1 };
 			combo.setEditable(true);
 			combo.setMaxWidth(Double.MAX_VALUE);
 			if (!originalKey.isBlank())
 				combo.getEditor().setText(originalKey);
 			combo.getEditor().textProperty().addListener((obs, o, n) -> Platform.runLater(() -> {
-				if (!isEditing() || combo.getValue() != null)
+				if (!isEditing())
 					return;
-				String typed = combo.getEditor().getText();
-				proposals.setPredicate(k -> KeyProposals.matches(k, typed));
+				TextField editor = combo.getEditor();
+				String typed = editor.getText();
+				String highlighted = combo.getSelectionModel().getSelectedItem();
+				// moving through the list (arrow keys) puts the highlighted key in the editor
+				if (highlighted != null && highlighted.equals(typed))
+					return;
+				highlight[0] = -1;
+				if (highlighted != null) {
+					// typed over a highlighted key: drop the highlight (which would clear the
+					// text when the narrowed list no longer holds it), keeping the text
+					int caret = editor.getCaretPosition();
+					combo.getSelectionModel().clearSelection();
+					if (!Objects.equals(editor.getText(), typed)) {
+						editor.setText(typed);
+						editor.positionCaret(Math.min(caret, typed != null ? typed.length() : 0));
+					}
+				}
+				// the key being edited, unchanged, proposes them all
+				boolean unchanged = Objects.equals(typed, originalKey);
+				boolean wasShowing = combo.isShowing();
+				proposals.setPredicate(unchanged ? null : k -> KeyProposals.matches(k, typed));
 				if (proposals.isEmpty())
 					combo.hide();
-				else if (combo.getEditor().isFocused() && typed != null && !typed.isBlank())
+				else if (wasShowing) {
+					// the popup sizes itself only when shown - reopen it for the new rows
+					combo.hide();
+					combo.show();
+				} else if (!unchanged && editor.isFocused() && typed != null && !typed.isBlank())
 					combo.show();
 			}));
-			// a proposal picked from the list is the key (like the registry-restricted
-			// popup) - narrowing the list afterwards would drop the selection
-			combo.valueProperty().addListener((obs, o, n) -> {
-				if (isEditing() && n != null && proposals.contains(n))
-					doCommit(n);
+			// a proposal clicked in the list is the key (like the registry-restricted
+			// popup); arrow keys only highlight one, ENTER / TAB take it
+			combo.setCellFactory(lv -> {
+				ListCell<String> cell = new ListCell<>() {
+					@Override
+					protected void updateItem(String item, boolean empty) {
+						super.updateItem(item, empty);
+						setText(empty ? null : item);
+					}
+				};
+				cell.setOnMouseReleased(e -> {
+					if (!cell.isEmpty() && cell.getItem() != null && isEditing())
+						doCommit(cell.getItem());
+				});
+				return cell;
+			});
+			// the arrow keys move the highlight here and ENTER / TAB commit the key - also
+			// in the open list, which gets the keys first (a popup takes them from its
+			// owner window): it would move on from its focused first row, skipping it, and
+			// only take the highlighted row on ENTER
+			EventHandler<KeyEvent> arrows = e -> {
+				if (e.getCode() == KeyCode.DOWN || e.getCode() == KeyCode.UP) {
+					e.consume();
+					moveHighlight(combo, highlight, e.getCode() == KeyCode.DOWN ? 1 : -1);
+				} else if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.TAB) {
+					e.consume();
+					combo.hide();
+					doCommit(combo.getEditor().getText());
+				}
+			};
+			combo.skinProperty().addListener((obs, o, skin) -> {
+				if (skin instanceof ComboBoxListViewSkin<?> listSkin
+						&& listSkin.getPopupContent() instanceof ListView<?> list)
+					list.addEventFilter(KeyEvent.KEY_PRESSED, arrows);
 			});
 			combo.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
 				if (e.getCode() == KeyCode.ESCAPE) {
 					e.consume();
 					cancelEdit();
+				} else if (e.getCode() == KeyCode.DOWN || e.getCode() == KeyCode.UP) {
+					arrows.handle(e);
 				} else if (e.getCode() == KeyCode.ENTER || e.getCode() == KeyCode.TAB) {
 					e.consume();
 					doCommit(combo.getEditor().getText());
@@ -154,6 +216,27 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 			watchFocus(tf, tf::getText);
 			EditorFocus.requestLater(tf);
 		}
+	}
+
+	/**
+	 * Highlights the proposal {@code step} rows from the highlighted one
+	 * ({@code highlight[0]}, the first for none), showing the list; the editor then
+	 * holds that key.
+	 */
+	private static void moveHighlight(ComboBox<String> combo, int[] highlight, int step) {
+		int size = combo.getItems().size();
+		if (size == 0)
+			return;
+		int current = highlight[0] < size ? highlight[0] : -1;
+		int next = current < 0 ? 0 : Math.max(0, Math.min(size - 1, current + step));
+		highlight[0] = next;
+		if (!combo.isShowing())
+			combo.show();
+		combo.getSelectionModel().select(next);
+		if (combo.getSkin() instanceof ComboBoxListViewSkin<?> skin
+				&& skin.getPopupContent() instanceof ListView<?> list)
+			list.scrollTo(Math.max(0, next - 3));
+		combo.getEditor().end();
 	}
 
 	private void watchFocus(Node editor, Supplier<String> pendingValue) {
