@@ -10,6 +10,8 @@ import cz.bliksoft.javautils.fx.controls.codebooks.providers.ListCodebookPopupPr
 import javafx.application.Platform;
 import javafx.beans.property.ObjectProperty;
 import javafx.beans.value.ObservableBooleanValue;
+import javafx.collections.FXCollections;
+import javafx.collections.transformation.FilteredList;
 import javafx.scene.Node;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.ContentDisplay;
@@ -28,8 +30,10 @@ import javafx.scene.input.KeyEvent;
  * respected instead.
  *
  * <p>
- * Keys are unique - it's a map editor: a registry-restricted key popup only
- * offers keys no other row uses yet, and committing a key another row already
+ * Keys are unique - it's a map editor: the registry's keys are proposed sorted
+ * by name (ignoring case), only those no other row uses yet and - while a key
+ * is typed - only those containing the typed text (see {@link KeyProposals});
+ * a picked proposal is committed at once. Committing a key another row already
  * has is rejected (the edit is cancelled and that other row gets selected
  * instead).
  */
@@ -68,8 +72,8 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 
 		Map<String, Class<?>> registry = registryProperty.get();
 		if (registry != null && keysRestrictedToRegistry.get()) {
-			List<String> available = registry.keySet().stream()
-					.filter(k -> k.equals(originalKey) || findOtherEntryWithKey(k) == null).toList();
+			List<String> available = KeyProposals.available(registry.keySet(),
+					k -> !k.equals(originalKey) && findOtherEntryWithKey(k) != null);
 			CodebookField<String> field = new CodebookField<>(new ListCodebookPopupProvider<>(available));
 			field.setMaxWidth(Double.MAX_VALUE);
 			if (!originalKey.isBlank())
@@ -93,12 +97,31 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 			watchFocus(field, field::getValue);
 			EditorFocus.requestLater(field);
 		} else if (registry != null) {
-			ComboBox<String> combo = new ComboBox<>(
-					javafx.collections.FXCollections.observableArrayList(registry.keySet()));
+			// sorted, without the keys of the other rows, narrowed to those containing
+			// the typed text
+			FilteredList<String> proposals = new FilteredList<>(FXCollections.observableArrayList(KeyProposals
+					.available(registry.keySet(), k -> !k.equals(originalKey) && findOtherEntryWithKey(k) != null)));
+			ComboBox<String> combo = new ComboBox<>(proposals);
 			combo.setEditable(true);
 			combo.setMaxWidth(Double.MAX_VALUE);
 			if (!originalKey.isBlank())
 				combo.getEditor().setText(originalKey);
+			combo.getEditor().textProperty().addListener((obs, o, n) -> Platform.runLater(() -> {
+				if (!isEditing() || combo.getValue() != null)
+					return;
+				String typed = combo.getEditor().getText();
+				proposals.setPredicate(k -> KeyProposals.matches(k, typed));
+				if (proposals.isEmpty())
+					combo.hide();
+				else if (combo.getEditor().isFocused() && typed != null && !typed.isBlank())
+					combo.show();
+			}));
+			// a proposal picked from the list is the key (like the registry-restricted
+			// popup) - narrowing the list afterwards would drop the selection
+			combo.valueProperty().addListener((obs, o, n) -> {
+				if (isEditing() && n != null && proposals.contains(n))
+					doCommit(n);
+			});
 			combo.addEventFilter(KeyEvent.KEY_PRESSED, e -> {
 				if (e.getCode() == KeyCode.ESCAPE) {
 					e.consume();
