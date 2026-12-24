@@ -11,6 +11,8 @@ import cz.bliksoft.javautils.app.ui.actions.ActionBinder;
 import cz.bliksoft.javautils.app.ui.actions.IUIAction;
 import cz.bliksoft.javautils.app.ui.actions.IUIActionWithSubactions;
 import cz.bliksoft.javautils.app.ui.actions.UIActions;
+import cz.bliksoft.javautils.app.ui.context.ContextBinder;
+import cz.bliksoft.javautils.app.ui.context.VisibilityConditions;
 import cz.bliksoft.javautils.exceptions.InitializationException;
 import cz.bliksoft.javautils.fx.tools.ImageUtils;
 import cz.bliksoft.javautils.xmlfilesystem.FileLoader;
@@ -33,6 +35,7 @@ import javafx.scene.control.MenuItem;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.RadioMenuItem;
 import javafx.scene.control.ScrollPane;
+import javafx.scene.control.Separator;
 import cz.bliksoft.javautils.app.ui.utils.state.FxStateMeta;
 import cz.bliksoft.javautils.fx.controls.split.MultiSplitPane;
 import cz.bliksoft.javautils.fx.controls.split.SplitSlot;
@@ -166,8 +169,7 @@ public final class UIComposer {
 
 		Node node = product.getNodeContext();
 		Parent root = (node instanceof Parent p) ? p : new StackPane(node);
-		Scene scn = sceneSize != null ? new Scene(root, sceneSize.getWidth(), sceneSize.getHeight())
-				: new Scene(root);
+		Scene scn = sceneSize != null ? new Scene(root, sceneSize.getWidth(), sceneSize.getHeight()) : new Scene(root);
 		applySceneAttribs(scn, file);
 
 		// Title from attributes
@@ -298,7 +300,9 @@ public final class UIComposer {
 				UiProduct child = build(childFile, ctx);
 
 				if (parent.getNodeContext() instanceof javafx.scene.control.MenuBar mb) {
-					mb.getMenus().add(requireMenu(child, childFile, entry, "MenuBar"));
+					javafx.scene.control.Menu menu = requireMenu(child, childFile, entry, "MenuBar");
+					bindMenuContextIfPresent(menu, childFile);
+					mb.getMenus().add(menu);
 					continue;
 				}
 				if (parent.getNodeContext() instanceof javafx.scene.control.MenuButton mbtn) {
@@ -316,6 +320,9 @@ public final class UIComposer {
 
 				attach(parent.getNodeContext(), entry, child.getNodeContext(), childFile, ctx);
 			}
+
+			if (n instanceof ToolBar tb)
+				bindToolBarVisibility(tb, entry);
 
 			if (FileLoader.getLoader(entry) instanceof ChildrenAwareLoader cal)
 				cal.afterChildren(n, entry);
@@ -441,6 +448,84 @@ public final class UIComposer {
 		}
 
 		bindActionIfPresent(node, definition, ctx);
+		bindContextIfPresent(node, definition);
+	}
+
+	/**
+	 * {@code contextVisible} / {@code contextEnabled}: the node is visible (and
+	 * managed) / enabled only while a value of the given key - a class name, or
+	 * another context key - is in the current context. Visibility combines with the
+	 * node's action, see {@link VisibilityConditions}.
+	 */
+	private static void bindContextIfPresent(Node node, FileObject definition) {
+		String visibleKey = definition.getAttribute("contextVisible", null);
+		if (visibleKey != null && !visibleKey.isBlank())
+			ContextBinder.bindVisible(node, ContextBinder.resolveKey(visibleKey));
+		String enabledKey = definition.getAttribute("contextEnabled", null);
+		if (enabledKey != null && !enabledKey.isBlank())
+			ContextBinder.bindEnabled(node, ContextBinder.resolveKey(enabledKey));
+	}
+
+	/** {@code contextVisible} / {@code contextEnabled} of a menu or menu item. */
+	private static void bindMenuContextIfPresent(MenuItem item, FileObject definition) {
+		String visibleKey = definition.getAttribute("contextVisible", null);
+		if (visibleKey != null && !visibleKey.isBlank())
+			ContextBinder.bindVisible(item, ContextBinder.resolveKey(visibleKey));
+		String enabledKey = definition.getAttribute("contextEnabled", null);
+		if (enabledKey != null && !enabledKey.isBlank())
+			ContextBinder.bindEnabled(item, ContextBinder.resolveKey(enabledKey));
+	}
+
+	/**
+	 * A toolbar is visible (and managed) only while at least one of its items is
+	 * visible; {@link Separator}s and empty spacers ({@code Region}/{@code Pane}
+	 * without children) do not count. Its items list is observed, so items added
+	 * later count too. Not applied when the definition sets {@code visible},
+	 * {@code contextVisible} or {@code autoHide="false"}, or when the toolbar has
+	 * no items at build time (it may be filled later by code).
+	 */
+	static void bindToolBarVisibility(ToolBar tb, FileObject definition) {
+		if (Boolean.FALSE.equals(definition.getBool("autoHide")) || definition.getBool("visible") != null
+				|| definition.getAttribute("contextVisible", null) != null)
+			return;
+		bindToolBarVisibility(tb);
+	}
+
+	/**
+	 * See {@link #bindToolBarVisibility(ToolBar, FileObject)}; usable from code.
+	 */
+	public static void bindToolBarVisibility(ToolBar tb) {
+		if (tb.getItems().isEmpty())
+			return;
+		javafx.beans.property.SimpleBooleanProperty anyVisible = new javafx.beans.property.SimpleBooleanProperty();
+		javafx.beans.InvalidationListener recompute = o -> anyVisible
+				.set(tb.getItems().stream().anyMatch(UIComposer::countsForToolBar));
+		java.util.Set<Node> watched = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+		Runnable rewatch = () -> {
+			for (Node n : tb.getItems())
+				if (watched.add(n))
+					n.visibleProperty().addListener(recompute);
+			watched.removeIf(n -> {
+				if (tb.getItems().contains(n))
+					return false;
+				n.visibleProperty().removeListener(recompute);
+				return true;
+			});
+			recompute.invalidated(null);
+		};
+		tb.getItems().addListener((javafx.collections.ListChangeListener<Node>) c -> rewatch.run());
+		rewatch.run();
+		VisibilityConditions.add(tb, anyVisible);
+	}
+
+	private static boolean countsForToolBar(Node n) {
+		if (!n.isVisible() || n instanceof Separator)
+			return false;
+		Class<?> c = n.getClass();
+		if ((c == Region.class || c == javafx.scene.layout.Pane.class) && n instanceof Parent p
+				&& p.getChildrenUnmodifiable().isEmpty())
+			return false;
+		return true;
 	}
 
 	public static void applyControl(Control c, FileObject f) {
@@ -905,6 +990,7 @@ public final class UIComposer {
 
 	private static void bindMenuActionIfPresent(javafx.scene.control.MenuItem mi, FileObject entry,
 			UIBuildContext ctx) {
+		bindMenuContextIfPresent(mi, entry);
 		String actionKey = entry.getAttribute("action", null);
 		if (actionKey == null || actionKey.isBlank())
 			return;
@@ -926,7 +1012,7 @@ public final class UIComposer {
 				menu.getItems().stream().map(javafx.scene.control.MenuItem::visibleProperty)
 						.toArray(javafx.beans.Observable[]::new));
 
-		menu.visibleProperty().bind(anyChildVisible);
+		VisibilityConditions.add(menu, anyChildVisible);
 	}
 
 	private static javafx.scene.control.MenuItem requireMenuItem(UiProduct p, FileObject childEntry,

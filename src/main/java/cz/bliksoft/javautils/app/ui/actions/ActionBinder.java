@@ -3,6 +3,7 @@ package cz.bliksoft.javautils.app.ui.actions;
 import org.apache.logging.log4j.LogManager;
 import org.apache.logging.log4j.Logger;
 
+import cz.bliksoft.javautils.app.ui.context.VisibilityConditions;
 import cz.bliksoft.javautils.app.ui.interfaces.ICSSClassesProvider;
 import cz.bliksoft.javautils.app.ui.interfaces.IGraphicsProvider;
 import cz.bliksoft.javautils.app.ui.interfaces.IIconSpecPropertyProvider;
@@ -77,9 +78,9 @@ public final class ActionBinder {
 
 		var visible = a.visibleProperty();
 		if (visible != null) {
-			// visible -> visible + managed (avoid layout gaps)
-			btn.visibleProperty().bind(a.visibleProperty());
-			btn.managedProperty().bind(a.visibleProperty());
+			// visible -> visible + managed (avoid layout gaps), combined with the
+			// button's other conditions (e.g. contextVisible)
+			VisibilityConditions.add(btn, visible);
 		}
 
 		// text/graphic (bind only if you want action to own them)
@@ -125,17 +126,8 @@ public final class ActionBinder {
 		}
 
 		var visible = a.visibleProperty();
-		if (visible != null) {
-			// MenuItem has visibleProperty in modern JavaFX; if you target very old
-			// versions, guard it.
-			try {
-				mi.visibleProperty().bind(a.visibleProperty());
-			} catch (Throwable ignored) {
-				// If running on an older JavaFX where MenuItem has no visibleProperty,
-				// you can approximate by disabling, or handle via parent menu rebuild.
-				mi.disableProperty().bind(Bindings.not(a.visibleProperty()).or(Bindings.not(a.enabledProperty())));
-			}
-		}
+		if (visible != null)
+			VisibilityConditions.add(mi, visible);
 
 		ReadOnlyStringProperty text = a.textProperty();
 		if (text != null) {
@@ -224,10 +216,8 @@ public final class ActionBinder {
 		hl.setOnAction(e -> a.execute());
 		if (a.enabledProperty() != null)
 			hl.disableProperty().bind(Bindings.not(a.enabledProperty()));
-		if (a.visibleProperty() != null) {
-			hl.visibleProperty().bind(a.visibleProperty());
-			hl.managedProperty().bind(a.visibleProperty());
-		}
+		if (a.visibleProperty() != null)
+			VisibilityConditions.add(hl, a.visibleProperty());
 		if (a.textProperty() != null)
 			hl.textProperty().bind(a.textProperty());
 		if (a instanceof IIconSpecPropertyProvider p) {

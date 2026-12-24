@@ -113,6 +113,22 @@ parsing (`ActionBinder.withMnemonic`). Works for a plain `text` and for a bound 
 unmarked). Several letters serve texts that change (`"xo"`: Maximalizovat / Obnovit); none found
 → no mnemonic (logged at DEBUG - common for translated texts).
 
+**Context-bound components** (`app.ui.context`): any node, `Menu` or menu item can carry
+`contextVisible` and/or `contextEnabled`. The value is a class name, or another context key. The
+component is visible (a node also managed) / enabled only while a value of that key is in
+`Context.getCurrentContext()`, e.g. a debug toolbar only while a graph editor is the active window's
+context value. The same from code: `ContextBinder.bindVisible/bindEnabled(component, key)`, or
+`ContextBinder.watch(key).present()`.
+- Visibility conditions add up through `VisibilityConditions`: an action's visibility
+  (`ActionBinder`), `contextVisible`, a menu's "any child visible" and a toolbar's auto-hide are
+  ANDed instead of replacing each other. Binding `visibleProperty()` directly afterwards still
+  replaces them all.
+- The context holds a `ContextBinding` only weakly; the component keeps it alive.
+- `ToolBar` auto-hide: a toolbar with items is visible (and managed) only while at least one item
+  other than a `Separator` or an empty `Region`/`Pane` spacer is visible. Items added later count.
+  Off with `autoHide="false"`, an explicit `visible`, or `contextVisible`; a toolbar empty at build
+  time is left alone. From code: `UIComposer.bindToolBarVisibility(tb)`.
+
 `MenuBar` attribute `useSystemMenuBar` (boolean): on macOS the menus go to the system menu bar
 (JavaFX ignores it elsewhere, and for menus with a `CustomMenuItem`); auto-hide is then off on macOS.
 
