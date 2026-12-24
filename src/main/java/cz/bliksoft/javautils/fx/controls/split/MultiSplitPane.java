@@ -225,7 +225,7 @@ public class MultiSplitPane extends Region {
 
 	@Override
 	protected double computeMinHeight(double width) {
-		return horizontal() ? maxAcross(false) : sumAlong(true);
+		return horizontal() ? maxAcross(true) : sumAlong(true);
 	}
 
 	@Override
