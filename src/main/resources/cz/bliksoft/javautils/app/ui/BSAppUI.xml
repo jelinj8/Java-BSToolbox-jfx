@@ -70,6 +70,8 @@
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.ToolBarFileLoader" />
 		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.controls.SeparatorFileLoader" />
+		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.VBoxFileLoader" />
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.TextFlowFileLoader" />

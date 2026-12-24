@@ -128,6 +128,8 @@ context value. The same from code: `ContextBinder.bindVisible/bindEnabled(compon
   other than a `Separator` or an empty `Region`/`Pane` spacer is visible. Items added later count.
   Off with `autoHide="false"`, an explicit `visible`, or `contextVisible`; a toolbar empty at build
   time is left alone. From code: `UIComposer.bindToolBarVisibility(tb)`.
+- `Separator` (loader `SeparatorFileLoader`, attribute `orientation`) places a line between groups of
+  toolbar items.
 
 `MenuBar` attribute `useSystemMenuBar` (boolean): on macOS the menus go to the system menu bar
 (JavaFX ignores it elsewhere, and for menus with a `CustomMenuItem`); auto-hide is then off on macOS.
