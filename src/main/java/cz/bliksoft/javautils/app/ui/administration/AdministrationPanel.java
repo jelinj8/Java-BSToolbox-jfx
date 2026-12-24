@@ -55,10 +55,16 @@ public class AdministrationPanel extends SplitPane implements IContextProvider, 
 	public record GroupItem(String label, String iconSpec) implements AdministrationTreeItem {
 	}
 
-	private static boolean isOpen = false;
+	private static final javafx.beans.property.ReadOnlyBooleanWrapper open = new javafx.beans.property.ReadOnlyBooleanWrapper(
+			false);
 
 	public static boolean isOpen() {
-		return isOpen;
+		return open.get();
+	}
+
+	/** Whether the administration is pushed on the UI stack (one at a time). */
+	public static javafx.beans.property.ReadOnlyBooleanProperty openProperty() {
+		return open.getReadOnlyProperty();
 	}
 
 	private final Context levelContext = new Context("AdministrationPanel");
@@ -290,7 +296,7 @@ public class AdministrationPanel extends SplitPane implements IContextProvider, 
 
 	@Override
 	public void afterPush() {
-		isOpen = true;
+		open.set(true);
 		stateManager.restoreState(this);
 	}
 
@@ -298,7 +304,7 @@ public class AdministrationPanel extends SplitPane implements IContextProvider, 
 	public void beforePop() {
 		stateManager.persistState(this);
 		saveLocalProperties();
-		isOpen = false;
+		open.set(false);
 	}
 
 	// --- IContextProvider ---

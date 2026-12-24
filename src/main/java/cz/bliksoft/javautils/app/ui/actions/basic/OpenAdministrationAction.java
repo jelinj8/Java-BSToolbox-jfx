@@ -7,10 +7,13 @@ import cz.bliksoft.javautils.app.ui.actions.BasicContextUIAction;
 import cz.bliksoft.javautils.app.ui.administration.BSAppAdministrationMessages;
 import cz.bliksoft.javautils.fx.tools.IconspecUtils;
 import cz.bliksoft.javautils.app.ui.administration.AdministrationPanel;
+import javafx.beans.binding.Bindings;
+import javafx.beans.binding.BooleanBinding;
 import javafx.beans.property.BooleanProperty;
 import javafx.beans.property.ReadOnlyStringProperty;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.beans.property.SimpleBooleanProperty;
+import javafx.beans.value.ObservableBooleanValue;
 
 /**
  * Extends {@link cz.bliksoft.javautils.app.ui.actions.UIActionBase} (via
@@ -24,8 +27,19 @@ public class OpenAdministrationAction extends BasicContextUIAction<UserInfo> {
 	private static final ReadOnlyStringProperty TEXT = new ReadOnlyStringWrapper(
 			BSAppAdministrationMessages.getString("OpenAdministrationAction.text")); //$NON-NLS-1$
 
+	private final BooleanBinding visibleWhileClosed;
+
 	public OpenAdministrationAction() {
 		super(UserInfo.class);
+		// hidden while the administration is open: it cannot be stacked on itself
+		visibleWhileClosed = Bindings.createBooleanBinding(
+				() -> super.visibleProperty().get() && !AdministrationPanel.isOpen(), super.visibleProperty(),
+				AdministrationPanel.openProperty());
+	}
+
+	@Override
+	public ObservableBooleanValue visibleProperty() {
+		return visibleWhileClosed;
 	}
 
 	@Override
