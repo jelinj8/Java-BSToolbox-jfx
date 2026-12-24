@@ -1006,9 +1006,10 @@ public final class UIComposer {
 		// a menu to invisible forever.
 		if (menu.getItems().isEmpty())
 			return;
-		// visible if ANY child MenuItem is visible
+		// visible if ANY child MenuItem other than a separator is visible
 		javafx.beans.binding.BooleanBinding anyChildVisible = javafx.beans.binding.Bindings.createBooleanBinding(
-				() -> menu.getItems().stream().anyMatch(javafx.scene.control.MenuItem::isVisible),
+				() -> menu.getItems().stream()
+						.anyMatch(i -> i.isVisible() && !(i instanceof javafx.scene.control.SeparatorMenuItem)),
 				menu.getItems().stream().map(javafx.scene.control.MenuItem::visibleProperty)
 						.toArray(javafx.beans.Observable[]::new));
 
