@@ -76,16 +76,19 @@ public final class Styling {
 			GLOBAL_STYLES.add(url.toExternalForm());
 	}
 
+	private static final String KEY_SCENE_LISTENER = Styling.class.getName() + ".sceneListener";
+
 	private static void applyToWindow(Window w) {
-		// Scene might be null at first; when it becomes available, apply
 		Scene s = w.getScene();
-		if (s != null) {
-			applyToScene(w.getScene());
-		} else {
+		if (s != null)
+			applyToScene(s);
+		// every later scene too: a stage first shown with e.g. a splash scene and then
+		// given its real scene would otherwise keep the real one unstyled. Windows are
+		// listed (and passed here) only while showing, possibly several times.
+		if (w.getProperties().putIfAbsent(KEY_SCENE_LISTENER, Boolean.TRUE) == null) {
 			w.sceneProperty().addListener((obs, old, scene) -> {
-				if (scene != null) {
+				if (scene != null)
 					applyToScene(scene);
-				}
 			});
 		}
 	}
