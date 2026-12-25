@@ -724,6 +724,21 @@ public final class UIComposer {
 
 	private static void attachByParentType(Node parent, FileObject parentEntry, Node child, FileObject childEntry) {
 
+		// ContextTabPane: each child becomes a tab of the pane, which wires its
+		// context; the title is the entry's text, else the content's ITitleProvider
+		if (parent instanceof cz.bliksoft.javautils.fx.controls.tabs.ContextTabPane ctp) {
+			String text = childEntry.getLocalizedAttribute("text", null);
+			if ((text == null || text.isBlank())
+					&& !(child instanceof cz.bliksoft.javautils.app.ui.interfaces.ITitleProvider))
+				text = childEntry.getName();
+			javafx.scene.control.Tab tab = ctp.addTab(text == null || text.isBlank() ? null : text, child);
+			tab.setDisable(childEntry.getBool("disable", false));
+			if (ctp.getTabs().size() > 1)
+				ctp.getSelectionModel().selectFirst();
+			applyCommonChildConstraints(parent, child, childEntry);
+			return;
+		}
+
 		// TabPane: each child becomes a Tab (content = child)
 		if (parent instanceof TabPane tp) {
 			tp.getTabs().add(makeTab(child, childEntry));

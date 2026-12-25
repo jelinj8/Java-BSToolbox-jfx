@@ -70,6 +70,8 @@
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.TabPaneFileLoader" />
 		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.ContextTabPaneFileLoader" />
+		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.TilePaneFileLoader" />
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.pane.TitledPaneFileLoader" />

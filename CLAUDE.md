@@ -186,6 +186,24 @@ which would drift from the skin's state.
   `BSAppUI.getDialogOwner(node)` (node's window, else the main stage) / `getDialogOwner(window)`
   (fallback to the main stage), or `BSAppUI.ensureOwner(dialog)` right before showing (main stage
   when no owner was set). Outside BSAppUI (no main stage) these return/leave `null`.
+- **ContextTabPane** (`fx.controls.tabs`, loader `type="ContextTabPane"`): tabs of documents whose
+  selected tab is the current context. `getItemContext()` holds a `SingleContextHolder` with the
+  selected tab's context, then `getOwnContext()` (the pane's values, e.g. a workspace's New/Open),
+  so a tab's value wins. A tab's context: the content's `IContextProvider` context (or the content),
+  then the pane's values for the tab.
+  - `addTab(title|null, content)`: `null` binds the title to the content's `ITitleProvider`. The
+    header graphic follows the tab context's `ITitleProvider.graphicProperty()`, else its
+    `IIconSpecPropertyProvider` (kind and state as an overlay spec); the tooltip its
+    `IHintProvider`.
+  - Closing `setClosing`: `DISABLED` (only code, `closeTab`), `ENABLED` (default; a tab whose
+    context has an `IClose` is closable while `getCloseEnabled()`, its × calls `close()` and the
+    content calls `pane.closeTab(this)`; otherwise the pane's own `IClose` asks the content's
+    `IVetoClose`), `FORCED` (always, no asking). The window's Close action finds the same `IClose`
+    as the ×. `requestClose(content)`/`closeAll()` close as the × would; `setOnClosed` releases.
+  - `IStackedComponent` contents get `afterPush`/`beforePop` on add/close. A tab removed and added
+    back in one pulse (a reorder) is not closed.
+  - Loader attributes `closing`, `side`, `tabDragPolicy`; child entries become tabs (title: `text`,
+    else the content's `ITitleProvider`, else the entry name).
 - **Editors**: basic object editors, collection editors, properties editors (under `fx.controls.editors`)
   - Multivalue `ListEditor` / `KeyValueEditor`: `setRemovable(predicate)` (item, resp. key) disables
     the remove button and key while the selected row may not be removed; `removeSelected()` removes the
