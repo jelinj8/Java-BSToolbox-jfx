@@ -130,6 +130,10 @@ context value. The same from code: `ContextBinder.bindVisible/bindEnabled(compon
   time is left alone. From code: `UIComposer.bindToolBarVisibility(tb)`.
 - `Separator` (loader `SeparatorFileLoader`, attribute `orientation`) places a line between groups of
   toolbar items.
+- Menus filled by the context: a `Menu` with `contextItems="<key>"` asks the current context's
+  `IMenuItemsProvider.menuItems(key)` each time it opens. The provider's items follow the menu's own
+  items and replace those of the last opening; `emptyText` (default "(none)") shows, disabled, while
+  there are none. From code: `MenuFileLoader.contextItems(menu, key, emptyText)`.
 
 **Fragments: build, then finish in code.** `UIComposer.buildFragment(FileObject | path)` builds a
 definition (e.g. under `core/ui/fragments/...`) the way `buildUI` does, but returns a `UIFragment`
