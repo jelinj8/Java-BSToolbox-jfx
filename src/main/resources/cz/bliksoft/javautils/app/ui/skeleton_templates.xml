@@ -1,0 +1,85 @@
+<root xmlns="http://bliksoft.cz/XmlFilesystem"
+	xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+	xsi:schemaLocation="http://bliksoft.cz/XmlFilesystem https://bliksoft.cz/schemas/XmlFilesystem.xsd">
+
+	<!-- UI skeleton templates: the panels of a usual main window, empty, for an app to
+		link and fill. Not imported by BSAppUI.xml; an app that wants them imports this
+		file at the root of its module XML, before it uses them:
+
+			<classpath path="cz/bliksoft/javautils/app/ui/skeleton_templates.xml" />
+
+		then links a part, or the whole main window, by id (with the type of the target,
+		which a link takes from its target only since BSToolbox 0.14):
+
+			<file name="core"><file name="ui">
+				<symlink name="main" type="UIPane" target-id="ui.skeleton.main">
+					<attribute name="title" value="My App" />
+				</symlink>
+			</file></file>
+
+		and adds its own items to the skeleton's paths, which are merged with these
+		(core/ui/skeleton/menubar, core/ui/skeleton/toolbar/left, ...); use the
+		position attribute of a file to place it among the others. A link shares the
+		children of its target: the items added to a part show in every link to it. -->
+	<file name="core">
+		<file name="ui">
+			<file name="skeleton">
+
+				<!-- the menus of the app go in here -->
+				<file name="menubar" type="MenuBar" id="ui.skeleton.menubar" />
+
+				<!-- toolbars: left, a filler styled as a toolbar, right; left and right take
+					ToolBars (each may follow the context with contextVisible) -->
+				<file name="toolbar" type="HBox" id="ui.skeleton.toolbar">
+					<attribute name="spacing" value="0" />
+					<file name="left" type="HBox" id="ui.skeleton.toolbar/left">
+						<attribute name="spacing" value="0" />
+					</file>
+					<file name="middle" type="HBox" id="ui.skeleton.toolbar/middle">
+						<attribute name="FXclass" value="tool-bar" />
+						<attribute name="hgrow" value="ALWAYS" />
+						<attribute name="maxHeight" value="max" />
+					</file>
+					<file name="right" type="HBox" id="ui.skeleton.toolbar/right">
+						<attribute name="spacing" value="0" />
+					</file>
+				</file>
+
+				<!-- status bar: left, a filler, the status message
+					(BSAppUI.showStatusMessage), right -->
+				<file name="statusbar" type="HBox" id="ui.skeleton.statusbar">
+					<attribute name="spacing" value="0" />
+					<attribute name="FXclass" value="bevel-raised" />
+					<attribute name="minHeight" value="pref" />
+					<file name="left" type="HBox" id="ui.skeleton.statusbar/left">
+						<attribute name="spacing" value="0" />
+					</file>
+					<file name="filler" type="StackPane">
+						<attribute name="hgrow" value="ALWAYS" />
+					</file>
+					<file name="message" type="MessageStatus" id="ui.skeleton.statusbar/message">
+						<attribute name="FXclass" value="bevel-lowered" />
+					</file>
+					<file name="right" type="HBox" id="ui.skeleton.statusbar/right">
+						<attribute name="spacing" value="0" />
+					</file>
+				</file>
+
+				<!-- the main window: menubar and toolbar on top, status bar at the bottom;
+					the app's panels are pushed into its center. Title, icon, theme and sizes
+					go on the app's link. -->
+				<file name="main" type="UIPane" id="ui.skeleton.main">
+					<file name="topbar" type="VBox">
+						<attribute name="region" value="top" />
+						<attribute name="minHeight" value="pref" />
+						<symlink name="menubar" type="MenuBar" target-id="ui.skeleton.menubar" />
+						<symlink name="toolbar" type="HBox" target-id="ui.skeleton.toolbar" />
+					</file>
+					<symlink name="statusbar" type="HBox" target-id="ui.skeleton.statusbar">
+						<attribute name="region" value="bottom" />
+					</symlink>
+				</file>
+			</file>
+		</file>
+	</file>
+</root>

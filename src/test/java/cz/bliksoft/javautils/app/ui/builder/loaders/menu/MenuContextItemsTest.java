@@ -32,7 +32,7 @@ class MenuContextItemsTest {
 		}
 		CompletableFuture<Void> done = new CompletableFuture<>();
 		Platform.runLater(() -> {
-			Context previous = Context.getCurrentContext();
+			Context previous = Context.getCurrentContext().getContext();
 			try {
 				Context root = new Context("root");
 				Context.setCurrentContext(root);
@@ -63,7 +63,10 @@ class MenuContextItemsTest {
 			} catch (Throwable e) {
 				done.completeExceptionally(e);
 			} finally {
-				Context.setCurrentContext(previous);
+				if (previous != null)
+					Context.setCurrentContext(previous);
+				else
+					Context.getCurrentContext().removeAllContexts();
 			}
 		});
 		done.get(20, TimeUnit.SECONDS);

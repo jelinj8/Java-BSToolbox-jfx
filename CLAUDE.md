@@ -134,6 +134,20 @@ context value. The same from code: `ContextBinder.bindVisible/bindEnabled(compon
   `IMenuItemsProvider.menuItems(key)` each time it opens. The provider's items follow the menu's own
   items and replace those of the last opening; `emptyText` (default "(none)") shows, disabled, while
   there are none. From code: `MenuFileLoader.contextItems(menu, key, emptyText)`.
+- `MessageStatus` (loader `MessageStatusFileLoader`): the status bar label (`MessageStatusProvider`)
+  showing each `BSAppUI.showStatusMessage(...)` for a while.
+
+**UI skeleton templates.** `app/ui/skeleton_templates.xml` holds the panels of a usual main window,
+empty, under `core/ui/skeleton`: `menubar` (`ui.skeleton.menubar`), `toolbar` (`ui.skeleton.toolbar`:
+HBox slots `left` and `right` for ToolBars around a `middle` filler), `statusbar`
+(`ui.skeleton.statusbar`: slots `left` and `right` around a filler and the `message` label), and
+`main` (`ui.skeleton.main`: a UIPane with the three linked in). BSAppUI.xml does not import it: an
+app that wants it imports it with a root `<classpath path="cz/bliksoft/javautils/app/ui/skeleton_templates.xml"/>`
+before using it, links a part or `main` (`<symlink name="main" type="UIPane" target-id="ui.skeleton.main">`
+with its own `title`, `iconBase`, sizes as nested attributes) and adds its items into the skeleton's
+paths (`core/ui/skeleton/toolbar/left/...`), placed by `position`. A link shares its target's
+children, so the items show in every link to the part. Declare the type on a link: links take it from
+the target only since BSToolbox 0.14. Test: `SkeletonTemplatesTest`.
 
 **Fragments: build, then finish in code.** `UIComposer.buildFragment(FileObject | path)` builds a
 definition (e.g. under `core/ui/fragments/...`) the way `buildUI` does, but returns a `UIFragment`

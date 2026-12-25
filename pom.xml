@@ -124,8 +124,10 @@
 				<!-- 0.10: IconSpecEngine.setVariable/getVariables (used by IconspecUtils.mergedVars);
 				     0.11: TemplateValueCoercion.parseDecimal (ParametricFormPane DECIMAL);
 				     0.12: TemplateFormSupport/TemplateDateValues (ParametricFormPane DATE/DATETIME, model);
-				     0.13: released with BOM 1.8.3 (jmdns from the BOM) -->
-				<version>0.13</version>
+				     0.13: released with BOM 1.8.3 (jmdns from the BOM);
+				     0.14: a symlink takes its type and its children from the target as they are
+				     when used (skeleton_templates.xml), ContextHolder without a child -->
+				<version>0.14-SNAPSHOT</version>
 			</dependency>
 		</dependencies>
 	</dependencyManagement>

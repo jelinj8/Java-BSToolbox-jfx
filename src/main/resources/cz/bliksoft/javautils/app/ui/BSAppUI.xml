@@ -101,6 +101,8 @@
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.controls.RadioButtonFileLoader" />
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.controls.QRLabelFileLoader" />
+		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.controls.MessageStatusFileLoader" />
 	</file>
 
 	<file name="core">
