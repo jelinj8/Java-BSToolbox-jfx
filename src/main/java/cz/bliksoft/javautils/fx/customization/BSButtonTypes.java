@@ -4,6 +4,7 @@ import cz.bliksoft.javautils.app.BSAppJFXMessages;
 import javafx.scene.control.Alert;
 import javafx.scene.control.ButtonBar.ButtonData;
 import javafx.scene.control.ButtonType;
+import javafx.scene.control.DialogPane;
 
 public final class BSButtonTypes {
 
@@ -39,18 +40,40 @@ public final class BSButtonTypes {
 	 * Call immediately after constructing the Alert, before showing it.
 	 */
 	public static void localizeAlert(Alert alert) {
-		alert.getButtonTypes().replaceAll(bt -> {
-			if (bt == ButtonType.OK)
-				return OK;
-			if (bt == ButtonType.CANCEL)
-				return CANCEL;
-			if (bt == ButtonType.YES)
-				return YES;
-			if (bt == ButtonType.NO)
-				return NO;
-			if (bt == ButtonType.CLOSE)
-				return CLOSE;
-			return bt;
-		});
+		localize(alert.getDialogPane());
+	}
+
+	/**
+	 * Replaces standard JavaFX {@link ButtonType} singletons in the buttons of any
+	 * dialog pane (an {@code Alert}, {@code TextInputDialog}, {@code ChoiceDialog}
+	 * or own {@code Dialog}) with the localized equivalents from this class. The
+	 * dialog's result is then the localized button: compare it with these
+	 * constants, not with {@code ButtonType.OK}.
+	 */
+	public static void localize(DialogPane pane) {
+		pane.getButtonTypes().replaceAll(BSButtonTypes::translated);
+	}
+
+	/** @return the localized equivalent of a standard button, else {@code type} */
+	public static ButtonType translated(ButtonType type) {
+		if (type == ButtonType.OK)
+			return OK;
+		if (type == ButtonType.CANCEL)
+			return CANCEL;
+		if (type == ButtonType.YES)
+			return YES;
+		if (type == ButtonType.NO)
+			return NO;
+		if (type == ButtonType.CLOSE)
+			return CLOSE;
+		if (type == ButtonType.APPLY)
+			return APPLY;
+		if (type == ButtonType.FINISH)
+			return FINISH;
+		if (type == ButtonType.NEXT)
+			return NEXT;
+		if (type == ButtonType.PREVIOUS)
+			return PREVIOUS;
+		return type;
 	}
 }

@@ -204,6 +204,13 @@ which would drift from the skin's state.
   `BSAppUI.getDialogOwner(node)` (node's window, else the main stage) / `getDialogOwner(window)`
   (fallback to the main stage), or `BSAppUI.ensureOwner(dialog)` right before showing (main stage
   when no owner was set). Outside BSAppUI (no main stage) these return/leave `null`.
+- **BSDialogs** (`fx.controls.dialogs`): owner + localized buttons in one call.
+  `BSDialogs.prepare(dialog, node|window)` (after adding the buttons) owns the dialog by the node's
+  window (a popup's owner stage), else the focused stage, else the main stage, and replaces the
+  standard `ButtonType`s with `BSButtonTypes` (`BSButtonTypes.localize(pane)`);
+  `BSDialogs.alert(type, text, node|window, buttons...)` builds a headerless prepared Alert.
+  Compare results with `BSButtonTypes.OK`, not `ButtonType.OK`. An owned dialog takes the owner's
+  icon and stylesheets (theme).
 - **ContextTabPane** (`fx.controls.tabs`, loader `type="ContextTabPane"`): tabs of documents whose
   selected tab is the current context. `getItemContext()` holds a `SingleContextHolder` with the
   selected tab's context, then `getOwnContext()` (the pane's values, e.g. a workspace's New/Open),
