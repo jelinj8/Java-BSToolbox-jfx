@@ -22,6 +22,12 @@
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.controls.TextFileLoader" />
 		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.editors.ListEditorFileLoader" />
+		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.editors.TableListEditorFileLoader" />
+		<file
+			name="cz.bliksoft.javautils.app.ui.builder.loaders.editors.KeyValueEditorFileLoader" />
+		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.menu.ContextMenuFileLoader" />
 		<file
 			name="cz.bliksoft.javautils.app.ui.builder.loaders.menu.CheckMenuItemFileLoader" />

@@ -131,6 +131,26 @@ context value. The same from code: `ContextBinder.bindVisible/bindEnabled(compon
 - `Separator` (loader `SeparatorFileLoader`, attribute `orientation`) places a line between groups of
   toolbar items.
 
+**Fragments: build, then finish in code.** `UIComposer.buildFragment(FileObject | path)` builds a
+definition (e.g. under `core/ui/fragments/...`) the way `buildUI` does, but returns a `UIFragment`
+instead of filling a stage: `root()` / `root(type)`, and the parts carrying an `id` through
+`require(id, type)` (throws, naming the definition) or `get(id, type)` (`Optional`). The parts can
+be reached before the fragment is in a scene, and menu items count too. Within one fragment an id
+used twice fails the build. No accelerators are installed: bound actions use those of the window's
+scene. The XML holds the layout; the owner's code adds the data, columns, item suppliers and actions.
+- Multivalue editors by type: `ListEditor` (`title`, `ordering`, `insertAfterSelection`),
+  `TableListEditor` (the same plus `placeholder`), `KeyValueEditor` (`typedValues` - the
+  constructor's typed value mode - `title`, `placeholder`, `ordering`, `keysEditable`,
+  `inlineEditing`, `keysRestrictedToRegistry`, `dialogButton`). Attributes only: no columns, items
+  or actions. A subclass goes in through `type="Class"` with a `class` attribute (BSToolbox
+  `ClassFileLoader`: a `(FileObject)` constructor, or no-arg plus `IInitializeWithFileObject`).
+
+```java
+UIFragment f = UIComposer.buildFragment("core/ui/fragments/graph/resources");
+TableListEditor<GraphResource> list = f.require("resources", TableListEditor.class);
+list.addColumn("Name", 120, GraphResource::getName);
+```
+
 `MenuBar` attribute `useSystemMenuBar` (boolean): on macOS the menus go to the system menu bar
 (JavaFX ignores it elsewhere, and for menus with a `CustomMenuItem`); auto-hide is then off on macOS.
 

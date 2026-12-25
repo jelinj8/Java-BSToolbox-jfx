@@ -428,10 +428,10 @@ public class KeyValueEditor<V> extends VBox {
 
 	/**
 	 * Sets the action run by the remove button, replacing the default
-	 * ({@link #removeSelected()}). A custom action that only adds something, such as
-	 * a confirmation, calls {@link #removeSelected()} itself: removing a key from
-	 * {@link #getValues()} does not remove its row. Pass {@code null} to hide the
-	 * button entirely, e.g. when the set of keys is fixed.
+	 * ({@link #removeSelected()}). A custom action that only adds something, such
+	 * as a confirmation, calls {@link #removeSelected()} itself: removing a key
+	 * from {@link #getValues()} does not remove its row. Pass {@code null} to hide
+	 * the button entirely, e.g. when the set of keys is fixed.
 	 * <p>
 	 * The button (and the remove key) is disabled while the selected row is not
 	 * {@link #setRemovable removable}, whatever the action.
@@ -547,9 +547,10 @@ public class KeyValueEditor<V> extends VBox {
 	}
 
 	/**
-	 * Decides which rows may be removed, by their key: the remove button and key are
-	 * disabled while the selected row fails the test, and {@link #removeSelected()}
-	 * refuses it. {@code null} (the default): every row may be removed.
+	 * Decides which rows may be removed, by their key: the remove button and key
+	 * are disabled while the selected row fails the test, and
+	 * {@link #removeSelected()} refuses it. {@code null} (the default): every row
+	 * may be removed.
 	 */
 	public void setRemovable(Predicate<String> test) {
 		removable.set(test);
@@ -656,6 +657,19 @@ public class KeyValueEditor<V> extends VBox {
 	 */
 	public Map<String, IValueEditorProvider<V>> getKeyProviders() {
 		return keyProviders;
+	}
+
+	/** Whether the rows can be reordered, see {@link #setOrderingEnabled}. */
+	public boolean isOrderingEnabled() {
+		return orderingEnabled;
+	}
+
+	/**
+	 * Whether a registry-declared type resolves the value editor, see
+	 * {@link #KeyValueEditor(boolean)}.
+	 */
+	public boolean isTypedValueMode() {
+		return typedValueMode;
 	}
 
 	/**

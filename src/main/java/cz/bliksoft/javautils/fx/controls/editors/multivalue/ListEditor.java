@@ -530,9 +530,9 @@ public class ListEditor<V> extends VBox {
 
 	/**
 	 * Sets the action run by the remove button, replacing the default
-	 * ({@link #removeSelected()}). A custom action that only adds something, such as
-	 * a confirmation, calls {@link #removeSelected()} itself. Pass {@code null} to
-	 * hide the remove button entirely, e.g. when the set of items is fixed.
+	 * ({@link #removeSelected()}). A custom action that only adds something, such
+	 * as a confirmation, calls {@link #removeSelected()} itself. Pass {@code null}
+	 * to hide the remove button entirely, e.g. when the set of items is fixed.
 	 * <p>
 	 * The button (and the remove key) is disabled while the selected item is not
 	 * {@link #setRemovable removable}, whatever the action.
@@ -706,6 +706,11 @@ public class ListEditor<V> extends VBox {
 	 */
 	public void setInsertAfterSelection(boolean insertAfterSelection) {
 		this.insertAfterSelection = insertAfterSelection;
+	}
+
+	/** Whether the items can be reordered, see {@link #setOrderingEnabled}. */
+	public boolean isOrderingEnabled() {
+		return orderingEnabled;
 	}
 
 	public void setOrderingEnabled(boolean enabled) {

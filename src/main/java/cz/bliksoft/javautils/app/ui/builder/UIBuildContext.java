@@ -14,4 +14,10 @@ public class UIBuildContext {
 	}
 
 	public FileObject currentBuildObject = null;
+
+	/**
+	 * The parts with an {@code id}, by id, when building a fragment
+	 * ({@link UIComposer#buildFragment}); {@code null} otherwise.
+	 */
+	java.util.Map<String, Object> parts = null;
 }

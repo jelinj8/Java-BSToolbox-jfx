@@ -216,6 +216,7 @@ public final class UIComposer {
 			ctx.currentBuildObject = entry;
 
 			UiProduct parent = loadUIProduct(entry);
+			registerPart(entry, parent, ctx);
 
 			if (parent instanceof UiSceneProduct sp) {
 				// optional: allow scene-level CSS, fill, etc. here
@@ -330,6 +331,79 @@ public final class UIComposer {
 		} finally {
 			UIBuildContextHolder.clear();
 		}
+	}
+
+	/**
+	 * Builds a UI fragment - a part of a window that code places and finishes
+	 * itself. The definition is built exactly as by {@link #buildUI}, with every
+	 * loader and attribute; the parts that carry an {@code id} are then available
+	 * through {@link UIFragment#require}, before the fragment is in any scene.
+	 * Within one fragment the ids must be unique.
+	 * <p>
+	 * Accelerators are not installed: actions bound in the fragment use the ones
+	 * the window's own scene installs (see {@link UIActions#bindAll}).
+	 *
+	 * @param definition the fragment's definition
+	 * @return the built fragment
+	 * @throws InitializationException when the build fails, naming the entry
+	 */
+	public static UIFragment buildFragment(FileObject definition) {
+		if (definition == null)
+			throw new InitializationException("UI fragment definition not found");
+		UIBuildContext ctx = new UIBuildContext();
+		ctx.parts = new java.util.LinkedHashMap<>();
+		UiProduct product;
+		try {
+			product = build(definition, ctx);
+		} catch (Exception e) {
+			FileObject failed = ctx.currentBuildObject == null ? definition : ctx.currentBuildObject;
+			throw new InitializationException("Failed to build UI fragment, failed on " + failed.getFullPath(), e);
+		}
+		return new UIFragment(definition, productObject(product), ctx.parts);
+	}
+
+	/**
+	 * {@link #buildFragment(FileObject)} of the definition at the given path of the
+	 * XML file system, e.g. {@code core/ui/fragments/graph/resources}.
+	 */
+	public static UIFragment buildFragment(String path) {
+		FileObject definition = cz.bliksoft.javautils.xmlfilesystem.FileSystem.getRoot().getFile(path);
+		if (definition == null)
+			throw new InitializationException("UI fragment definition not found: " + path);
+		return buildFragment(definition);
+	}
+
+	/**
+	 * Records a part with an {@code id} of a fragment build; menu items get the id
+	 * here (nodes get it in {@link #applyNodeAttribs}).
+	 */
+	private static void registerPart(FileObject entry, UiProduct product, UIBuildContext ctx) {
+		String id = entry.getAttribute("id", null);
+		if (id == null || id.isBlank())
+			return;
+		id = id.trim();
+		Object part = productObject(product);
+		if (part instanceof MenuItem mi)
+			mi.setId(id);
+		else if (part instanceof javafx.scene.control.ContextMenu cm)
+			cm.setId(id);
+		if (ctx.parts == null || part == null)
+			return;
+		if (ctx.parts.containsKey(id))
+			throw new IllegalArgumentException(
+					"Duplicate id '" + id + "' in the UI fragment, at " + entry.getFullPath());
+		ctx.parts.put(id, part);
+	}
+
+	/** The JavaFX object a product holds; the root of a scene. */
+	private static Object productObject(UiProduct product) {
+		return switch (product) {
+		case UiNodeProduct np -> np.node();
+		case UiSceneProduct sp -> sp.scene().getRoot();
+		case UiMenuProduct mp -> mp.menu();
+		case UiMenuItemProduct mip -> mip.item();
+		case UiContextMenuProduct cmp -> cmp.menu();
+		};
 	}
 
 	// private static Node buildNode(FileObject entry, UIBuildContext ctx) throws
