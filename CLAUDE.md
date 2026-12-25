@@ -161,6 +161,14 @@ which would drift from the skin's state.
   (fallback to the main stage), or `BSAppUI.ensureOwner(dialog)` right before showing (main stage
   when no owner was set). Outside BSAppUI (no main stage) these return/leave `null`.
 - **Editors**: basic object editors, collection editors, properties editors (under `fx.controls.editors`)
+  - Multivalue `ListEditor` / `KeyValueEditor`: `setRemovable(predicate)` (item, resp. key) disables
+    the remove button and key while the selected row may not be removed; `removeSelected()` removes the
+    row (and so its value). A custom `setRemoveAction` (e.g. a confirmation) calls `removeSelected()`:
+    removing from `getValues()`/`getItems()` never removes the row, the rows only feed the values. A
+    move changes `ListEditor.getItems()` in one `setAll`, so listeners never see an item missing.
+  - `TableListEditor` extends `ListEditor` with columns of its own (`addColumn(title, width, text[,
+    tooltip])`, header shown, no inline editing): double-click, ENTER and Edit run the edit action; the
+    list editing (add, remove, removability, ordering with drag and drop, copy/paste) is ListEditor's.
 - **Forms**: `fx.controls.forms.ParametricFormPane` - a form built from `FormField`s (STRING, INT,
   DECIMAL - dot or comma, `Double` -, BOOLEAN, MULTILINE, COMBO, FONT, DATE - `DatePicker`,
   `LocalDate` -, DATETIME - `DatePicker` + `HH:mm` field, `LocalDateTime` -, CSVFILE, INFO, COMMENT,

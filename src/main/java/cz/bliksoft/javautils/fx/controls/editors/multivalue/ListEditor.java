@@ -6,6 +6,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.function.Function;
+import java.util.function.Predicate;
 import java.util.function.Supplier;
 
 import cz.bliksoft.javautils.app.BSAppJFXMessages;
@@ -25,6 +26,7 @@ import javafx.beans.property.ObjectProperty;
 import javafx.scene.Node;
 import javafx.beans.property.ReadOnlyObjectProperty;
 import javafx.beans.property.ReadOnlyObjectWrapper;
+import javafx.beans.property.SimpleBooleanProperty;
 import javafx.beans.property.SimpleObjectProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.beans.property.StringProperty;
@@ -82,6 +84,12 @@ public class ListEditor<V> extends VBox {
 
 	private final ReadOnlyObjectWrapper<V> selectedItem = new ReadOnlyObjectWrapper<>();
 	private TableView<ListEntry<V>> table;
+	private final TableColumn<ListEntry<V>, V> valCol = new TableColumn<>("");
+	/** Whether a row may be removed; {@code null}: every row. */
+	private final ObjectProperty<Predicate<? super V>> removable = new SimpleObjectProperty<>();
+	private final SimpleBooleanProperty removeAllowed = new SimpleBooleanProperty();
+	/** A subclass shows the header of its columns. */
+	boolean tableHeaderShown = false;
 
 	private Supplier<V> addItemSupplier = null;
 	private Runnable addAction;
@@ -163,7 +171,6 @@ public class ListEditor<V> extends VBox {
 		VBox.setVgrow(table, Priority.ALWAYS);
 		hideTableHeader(table);
 
-		TableColumn<ListEntry<V>, V> valCol = new TableColumn<>("");
 		valCol.setEditable(true);
 		valCol.setCellValueFactory(r -> r.getValue().value);
 		valCol.setCellFactory(col -> new ListValueCell<>(valueProvider.get()));
@@ -177,7 +184,9 @@ public class ListEditor<V> extends VBox {
 		table.getSelectionModel().selectedItemProperty().addListener((obs, o, n) -> {
 			selectedItem.set(n != null ? n.value.get() : null);
 			updateEditButton();
+			updateRemoveButton();
 		});
+		removable.addListener((obs, o, n) -> updateRemoveButton());
 
 		addBtn.setFocusTraversable(false);
 		addBtn.setTooltip(new Tooltip(withShortcut(BSAppJFXMessages.getString("editor.button.add"), kcAdd)));
@@ -191,7 +200,7 @@ public class ListEditor<V> extends VBox {
 
 		delBtn.setFocusTraversable(false);
 		delBtn.setTooltip(new Tooltip(withShortcut(BSAppJFXMessages.getString("editor.button.remove"), kcRemove)));
-		delBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+		delBtn.disableProperty().bind(removeAllowed.not());
 
 		editBtn.setFocusTraversable(false);
 		updateEditButtonTooltip();
@@ -255,6 +264,11 @@ public class ListEditor<V> extends VBox {
 					else
 						openDialogForSelected();
 				}
+			} else if (e.getCode() == KeyCode.ENTER && !table.getColumns().contains(valCol)) {
+				// no inline-editable column (a TableListEditor): ENTER edits like Alt+Enter
+				e.consume();
+				if (table.getSelectionModel().getSelectedItem() != null)
+					runEditAction();
 			} else if (e.getCode() == KeyCode.ENTER) {
 				if (table.getEditingCell() == null) {
 					// Not editing — consume and start edit on selected row
@@ -317,12 +331,7 @@ public class ListEditor<V> extends VBox {
 			if (addAction != null)
 				addAction.run();
 		});
-		removeAction = () -> {
-			ListEntry<V> sel = table.getSelectionModel().getSelectedItem();
-			if (sel != null)
-				entries.remove(sel);
-			table.requestFocus();
-		};
+		removeAction = this::removeSelected;
 		delBtn.setOnAction(e -> {
 			if (removeAction != null)
 				removeAction.run();
@@ -368,6 +377,8 @@ public class ListEditor<V> extends VBox {
 							int j = entries.indexOf(cap);
 							if (j >= 0)
 								items.set(j, n);
+							if (table.getSelectionModel().getSelectedItem() == cap)
+								updateRemoveButton();
 						};
 						entryValueListeners.put(e, l);
 						e.value.addListener(l);
@@ -379,6 +390,30 @@ public class ListEditor<V> extends VBox {
 	}
 
 	// ---- Internal helpers ----
+
+	private void updateRemoveButton() {
+		ListEntry<V> sel = table.getSelectionModel().getSelectedItem();
+		Predicate<? super V> test = removable.get();
+		removeAllowed.set(sel != null && (test == null || test.test(sel.value.get())));
+	}
+
+	/** Runs the edit action, or the value provider's dialog without one. */
+	void runEditAction() {
+		if (editAction != null)
+			editAction.run();
+		else
+			openDialogForSelected();
+	}
+
+	/** @return the table, for a subclass that configures its columns */
+	TableView<ListEntry<V>> table() {
+		return table;
+	}
+
+	/** @return the single inline-editable column */
+	TableColumn<ListEntry<V>, V> valueColumn() {
+		return valCol;
+	}
 
 	private void insertNewItem(V item) {
 		insertNewItem(newItemIndex(), item);
@@ -494,9 +529,13 @@ public class ListEditor<V> extends VBox {
 	}
 
 	/**
-	 * Sets the action run by the remove button, replacing the default (remove the
-	 * selected item). Pass {@code null} to hide the remove button entirely, e.g.
-	 * when the set of items is fixed.
+	 * Sets the action run by the remove button, replacing the default
+	 * ({@link #removeSelected()}). A custom action that only adds something, such as
+	 * a confirmation, calls {@link #removeSelected()} itself. Pass {@code null} to
+	 * hide the remove button entirely, e.g. when the set of items is fixed.
+	 * <p>
+	 * The button (and the remove key) is disabled while the selected item is not
+	 * {@link #setRemovable removable}, whatever the action.
 	 */
 	public void setRemoveAction(Runnable action) {
 		removeAction = action;
@@ -520,6 +559,35 @@ public class ListEditor<V> extends VBox {
 		} else {
 			updateEditButton();
 		}
+	}
+
+	/**
+	 * Decides which items may be removed: the remove button and key are disabled
+	 * while the selected item fails the test, and {@link #removeSelected()} refuses
+	 * it. {@code null} (the default): every item may be removed.
+	 */
+	public void setRemovable(Predicate<? super V> test) {
+		removable.set(test);
+	}
+
+	public ObjectProperty<Predicate<? super V>> removableProperty() {
+		return removable;
+	}
+
+	/**
+	 * Removes the selected row, unless it is not {@link #setRemovable removable}.
+	 * {@link #getItems()} follows.
+	 *
+	 * @return whether a row was removed
+	 */
+	public boolean removeSelected() {
+		ListEntry<V> sel = table.getSelectionModel().getSelectedItem();
+		Predicate<? super V> test = removable.get();
+		if (sel == null || test != null && !test.test(sel.value.get()))
+			return false;
+		entries.remove(sel);
+		table.requestFocus();
+		return true;
 	}
 
 	public void setPreviewAction(Runnable action) {
@@ -658,10 +726,12 @@ public class ListEditor<V> extends VBox {
 			return;
 		suppressEntrySync = true;
 		ListEntry<V> entry = entries.remove(from);
-		V value = items.remove(from);
 		entries.add(to, entry);
-		items.add(to, value);
 		suppressEntrySync = false;
+		// one change of the items, so a listener never sees the item missing
+		List<V> moved = new java.util.ArrayList<>(items);
+		moved.add(to, moved.remove(from));
+		items.setAll(moved);
 		table.getSelectionModel().select(to);
 		table.scrollTo(to);
 	}
@@ -835,9 +905,9 @@ public class ListEditor<V> extends VBox {
 		return valueProvider;
 	}
 
-	private static void hideTableHeader(TableView<?> table) {
+	private void hideTableHeader(TableView<?> table) {
 		table.skinProperty().addListener((obs, o, n) -> {
-			if (n != null) {
+			if (n != null && !tableHeaderShown) {
 				javafx.scene.Node header = table.lookup("TableHeaderRow");
 				if (header instanceof Region r) {
 					r.setVisible(false);

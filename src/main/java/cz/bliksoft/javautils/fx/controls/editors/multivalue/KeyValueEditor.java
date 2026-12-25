@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Predicate;
 
 import cz.bliksoft.javautils.app.BSAppJFXMessages;
 import cz.bliksoft.javautils.app.ui.BSAppUI;
@@ -119,6 +120,9 @@ public class KeyValueEditor<V> extends VBox {
 	private Node leadingToolbarNode;
 	private Runnable addAction;
 	private Runnable removeAction;
+	/** Whether a row may be removed, by its key; {@code null}: every row. */
+	private final ObjectProperty<Predicate<String>> removable = new SimpleObjectProperty<>();
+	private final SimpleBooleanProperty removeAllowed = new SimpleBooleanProperty();
 	private boolean orderingEnabled = false;
 	private boolean toolbarDialogButton = true;
 	private boolean suppressEntrySync = false;
@@ -188,13 +192,15 @@ public class KeyValueEditor<V> extends VBox {
 			selectedValue.set(n != null ? n.value.get() : null);
 			selectedKey.set(n != null ? n.key.get() : null);
 			updateEditButton(n);
+			updateRemoveButton();
 		});
+		removable.addListener((obs, o, n) -> updateRemoveButton());
 
 		addBtn.setFocusTraversable(false);
 		addBtn.setTooltip(new Tooltip(withShortcut(BSAppJFXMessages.getString("editor.button.add"), kcAdd)));
 		delBtn.setFocusTraversable(false);
 		delBtn.setTooltip(new Tooltip(withShortcut(BSAppJFXMessages.getString("editor.button.remove"), kcRemove)));
-		delBtn.disableProperty().bind(table.getSelectionModel().selectedItemProperty().isNull());
+		delBtn.disableProperty().bind(removeAllowed.not());
 
 		editBtn.setFocusTraversable(false);
 		editBtn.setTooltip(new Tooltip(BSAppJFXMessages.getString("editor.button.edit")));
@@ -315,12 +321,7 @@ public class KeyValueEditor<V> extends VBox {
 				moveDownBtn.fire();
 			}
 		});
-		removeAction = () -> {
-			KVEntry<V> sel = table.getSelectionModel().getSelectedItem();
-			if (sel != null)
-				entries.remove(sel);
-			table.requestFocus();
-		};
+		removeAction = this::removeSelected;
 		delBtn.setOnAction(e -> {
 			if (removeAction != null)
 				removeAction.run();
@@ -426,9 +427,14 @@ public class KeyValueEditor<V> extends VBox {
 	}
 
 	/**
-	 * Sets the action run by the remove button, replacing the default (remove the
-	 * selected row). Pass {@code null} to hide the button entirely, e.g. when the
-	 * set of keys is fixed.
+	 * Sets the action run by the remove button, replacing the default
+	 * ({@link #removeSelected()}). A custom action that only adds something, such as
+	 * a confirmation, calls {@link #removeSelected()} itself: removing a key from
+	 * {@link #getValues()} does not remove its row. Pass {@code null} to hide the
+	 * button entirely, e.g. when the set of keys is fixed.
+	 * <p>
+	 * The button (and the remove key) is disabled while the selected row is not
+	 * {@link #setRemovable removable}, whatever the action.
 	 */
 	public void setRemoveAction(Runnable action) {
 		removeAction = action;
@@ -538,6 +544,41 @@ public class KeyValueEditor<V> extends VBox {
 	 */
 	public ReadOnlyStringProperty selectedKeyProperty() {
 		return selectedKey.getReadOnlyProperty();
+	}
+
+	/**
+	 * Decides which rows may be removed, by their key: the remove button and key are
+	 * disabled while the selected row fails the test, and {@link #removeSelected()}
+	 * refuses it. {@code null} (the default): every row may be removed.
+	 */
+	public void setRemovable(Predicate<String> test) {
+		removable.set(test);
+	}
+
+	public ObjectProperty<Predicate<String>> removableProperty() {
+		return removable;
+	}
+
+	/**
+	 * Removes the selected row, unless it is not {@link #setRemovable removable}.
+	 * Its key leaves {@link #getValues()}.
+	 *
+	 * @return whether a row was removed
+	 */
+	public boolean removeSelected() {
+		KVEntry<V> sel = table.getSelectionModel().getSelectedItem();
+		Predicate<String> test = removable.get();
+		if (sel == null || test != null && !test.test(sel.key.get()))
+			return false;
+		entries.remove(sel);
+		table.requestFocus();
+		return true;
+	}
+
+	private void updateRemoveButton() {
+		KVEntry<V> sel = table.getSelectionModel().getSelectedItem();
+		Predicate<String> test = removable.get();
+		removeAllowed.set(sel != null && (test == null || test.test(sel.key.get())));
 	}
 
 	public String getSelectedKey() {
@@ -733,6 +774,8 @@ public class KeyValueEditor<V> extends VBox {
 				values.remove(oldKey);
 			if (newKey != null && !newKey.isBlank())
 				values.put(newKey, entry.value.get());
+			if (table.getSelectionModel().getSelectedItem() == entry)
+				updateRemoveButton();
 		};
 		ChangeListener<V> valueListener = (obs, o, n) -> {
 			String key = entry.key.get();
