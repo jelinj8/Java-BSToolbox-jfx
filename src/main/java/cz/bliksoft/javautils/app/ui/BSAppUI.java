@@ -14,6 +14,7 @@ import cz.bliksoft.javautils.app.events.TryCloseEvent;
 import cz.bliksoft.javautils.app.ui.actions.UIActions;
 import cz.bliksoft.javautils.app.ui.builder.AcceleratorManager;
 import cz.bliksoft.javautils.app.ui.builder.UIComposer;
+import cz.bliksoft.javautils.app.ui.builder.UIFragment;
 import cz.bliksoft.javautils.app.ui.interfaces.IStackedComponent;
 import cz.bliksoft.javautils.app.ui.utils.StageAutoSizer;
 import cz.bliksoft.javautils.app.ui.utils.state.FxStateManager;
@@ -83,6 +84,26 @@ public class BSAppUI extends ModuleBase {
 	 * hosting app: it neither shows a window nor wires the stage title/state/close.
 	 */
 	private static boolean mainUiBuilt = false;
+
+	/**
+	 * The main window as built from {@code /core/ui/main}; see
+	 * {@link #getMainUI()}.
+	 */
+	private static UIFragment mainUI = null;
+
+	/**
+	 * The main window built from the {@code /core/ui/main} definition, with its
+	 * parts by {@code id}, so a module can finish what the definition lays out -
+	 * typically in its {@code install()}, which runs once every module has been
+	 * initialized and the window built.
+	 *
+	 * @return the built main window; {@code null} before it is built, and when the
+	 *         app hosts its own root ({@link #init(Application, Stage, Node)}) or
+	 *         defines no main window
+	 */
+	public static UIFragment getMainUI() {
+		return mainUI;
+	}
 
 	/**
 	 * Externally-built main UI root supplied via
@@ -437,7 +458,7 @@ public class BSAppUI extends ModuleBase {
 			StageAutoSizer.install(mainStage);
 			mainUiBuilt = true;
 		} else if (mainStage != null && mainNode != null) {
-			UIComposer.buildUI(mainNode, mainStage, sceneSize);
+			mainUI = UIComposer.buildUI(mainNode, mainStage, sceneSize);
 			StageAutoSizer.install(mainStage);
 			mainUiBuilt = true;
 		}

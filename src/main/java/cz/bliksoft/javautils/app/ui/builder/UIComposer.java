@@ -131,8 +131,12 @@ public final class UIComposer {
 				"Loader returned unsupported UI object: " + (o == null ? "null" : o.getClass().getName()));
 	}
 
-	public static void buildUI(FileObject file, Stage stage) {
-		buildUI(file, stage, null);
+	/**
+	 * Builds the UI into the stage, see
+	 * {@link #buildUI(FileObject, Stage, Dimension2D)}.
+	 */
+	public static UIFragment buildUI(FileObject file, Stage stage) {
+		return buildUI(file, stage, null);
 	}
 
 	/**
@@ -140,8 +144,16 @@ public final class UIComposer {
 	 * {@code StageStateBinder.savedSceneSize}) creates the scene at that size, so
 	 * its first layout happens at the size the restored window will have. Scene
 	 * definitions (SceneBorder, ...) keep their own size.
+	 * <p>
+	 * Returns the built UI with its parts by {@code id}, so code can finish what
+	 * the definition lays out (see {@link UIFragment}). An id may occur more than
+	 * once in a window - e.g. a fragment linked into two places - and is then
+	 * ambiguous: {@link UIFragment#require} refuses it, {@link UIFragment#getAll}
+	 * returns every part.
+	 *
+	 * @return the built UI; its root is the scene's root
 	 */
-	public static void buildUI(FileObject file, Stage stage, Dimension2D sceneSize) {
+	public static UIFragment buildUI(FileObject file, Stage stage, Dimension2D sceneSize) {
 		UIBuildContext ctx = new UIBuildContext();
 		UiProduct product;
 		try {
@@ -154,6 +166,7 @@ public final class UIComposer {
 						"Failed to build UI, failed on " + ctx.currentBuildObject.getFullPath(), e);
 		}
 		attachToStage(stage, product, file, ctx, sceneSize);
+		return new UIFragment(file, stage.getScene().getRoot(), ctx.parts);
 	}
 
 	private static void attachToStage(Stage stage, UiProduct product, FileObject file, UIBuildContext ctx,
@@ -351,7 +364,7 @@ public final class UIComposer {
 		if (definition == null)
 			throw new InitializationException("UI fragment definition not found");
 		UIBuildContext ctx = new UIBuildContext();
-		ctx.parts = new java.util.LinkedHashMap<>();
+		ctx.uniqueIds = true;
 		UiProduct product;
 		try {
 			product = build(definition, ctx);
@@ -374,8 +387,8 @@ public final class UIComposer {
 	}
 
 	/**
-	 * Records a part with an {@code id} of a fragment build; menu items get the id
-	 * here (nodes get it in {@link #applyNodeAttribs}).
+	 * Records a part with an {@code id}; menu items get the id here (nodes get it
+	 * in {@link #applyNodeAttribs}).
 	 */
 	private static void registerPart(FileObject entry, UiProduct product, UIBuildContext ctx) {
 		String id = entry.getAttribute("id", null);
@@ -387,12 +400,13 @@ public final class UIComposer {
 			mi.setId(id);
 		else if (part instanceof javafx.scene.control.ContextMenu cm)
 			cm.setId(id);
-		if (ctx.parts == null || part == null)
+		if (part == null)
 			return;
-		if (ctx.parts.containsKey(id))
+		java.util.List<Object> same = ctx.parts.computeIfAbsent(id, k -> new java.util.ArrayList<>(1));
+		if (ctx.uniqueIds && !same.isEmpty())
 			throw new IllegalArgumentException(
 					"Duplicate id '" + id + "' in the UI fragment, at " + entry.getFullPath());
-		ctx.parts.put(id, part);
+		same.add(part);
 	}
 
 	/** The JavaFX object a product holds; the root of a scene. */

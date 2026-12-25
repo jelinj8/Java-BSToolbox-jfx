@@ -138,6 +138,12 @@ instead of filling a stage: `root()` / `root(type)`, and the parts carrying an `
 be reached before the fragment is in a scene, and menu items count too. Within one fragment an id
 used twice fails the build. No accelerators are installed: bound actions use those of the window's
 scene. The XML holds the layout; the owner's code adds the data, columns, item suppliers and actions.
+- A window build gives the same: `UIComposer.buildUI(...)` returns its `UIFragment` (root = the
+  scene's root), and `BSAppUI.getMainUI()` holds the main window's (`null` for an app-hosted root
+  or without `/core/ui/main`). A module finishes the main window in its `install()`, which runs
+  after every module's `init()` and so after the window is built. In a window an id may repeat (a
+  fragment linked twice): `require`/`get` then refuse it as ambiguous and `getAll(id, type)` returns
+  each part.
 - Multivalue editors by type: `ListEditor` (`title`, `ordering`, `insertAfterSelection`),
   `TableListEditor` (the same plus `placeholder`), `KeyValueEditor` (`typedValues` - the
   constructor's typed value mode - `title`, `placeholder`, `ordering`, `keysEditable`,

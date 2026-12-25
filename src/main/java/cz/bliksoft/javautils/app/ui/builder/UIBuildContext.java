@@ -15,9 +15,12 @@ public class UIBuildContext {
 
 	public FileObject currentBuildObject = null;
 
+	/** The parts with an {@code id}, by id, in build order. */
+	final java.util.Map<String, java.util.List<Object>> parts = new java.util.LinkedHashMap<>();
+
 	/**
-	 * The parts with an {@code id}, by id, when building a fragment
-	 * ({@link UIComposer#buildFragment}); {@code null} otherwise.
+	 * {@code true} for a fragment ({@link UIComposer#buildFragment}): an id used
+	 * twice fails the build. A window may repeat an id, which is then ambiguous.
 	 */
-	java.util.Map<String, Object> parts = null;
+	boolean uniqueIds = false;
 }

@@ -30,6 +30,7 @@ import javafx.scene.control.Menu;
 import javafx.scene.control.MenuItem;
 import javafx.scene.control.TableView;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 
 /**
  * {@link UIComposer#buildFragment}: a definition built by the builder, its
@@ -81,6 +82,11 @@ class UIFragmentTest {
 				+ "  <file name=\"twice\" type=\"VBox\">\n" //
 				+ "    <file name=\"a\" type=\"Label\"><attribute name=\"id\" value=\"same\"/></file>\n" //
 				+ "    <file name=\"b\" type=\"Label\"><attribute name=\"id\" value=\"same\"/></file>\n" //
+				+ "  </file>\n" //
+				+ "  <file name=\"window\" type=\"VBox\">\n" //
+				+ "    <file name=\"status\" type=\"Label\"><attribute name=\"id\" value=\"status\"/></file>\n" //
+				+ "    <file name=\"left\" type=\"Button\"><attribute name=\"id\" value=\"save\"/></file>\n" //
+				+ "    <file name=\"right\" type=\"Button\"><attribute name=\"id\" value=\"save\"/></file>\n" //
 				+ "  </file>\n" //
 				+ "  <file name=\"menu\" type=\"Menu\">\n" //
 				+ "    <file name=\"open\" type=\"MenuItem\"><attribute name=\"id\" value=\"open\"/></file>\n" //
@@ -183,6 +189,38 @@ class UIFragmentTest {
 			assertTrue(props.isTypedValueMode());
 			assertTrue(props.isOrderingEnabled());
 		});
+	}
+
+	@Test
+	void aWindowBuildGivesItsPartsToo() throws Exception {
+		onFx(() -> {
+			Stage stage = new Stage();
+			UIFragment ui = UIComposer.buildUI(FileSystem.getRoot().getFile("test/fragments/window"), stage);
+			VBox root = ui.root(VBox.class);
+			assertSame(stage.getScene().getRoot(), root);
+			assertSame(root.getChildren().get(0), ui.require("status", Label.class));
+		});
+	}
+
+	@Test
+	void anIdRepeatedInAWindowIsAmbiguous() throws Exception {
+		onFx(() -> {
+			UIFragment ui = UIComposer.buildUI(FileSystem.getRoot().getFile("test/fragments/window"), new Stage());
+			VBox root = ui.root(VBox.class);
+			IllegalStateException e = assertThrows(IllegalStateException.class, () -> ui.require("save", Button.class));
+			assertTrue(e.getMessage().contains("used 2 times"), e.getMessage());
+			assertThrows(IllegalStateException.class, () -> ui.get("save", Button.class));
+			assertEquals(java.util.List.of(root.getChildren().get(1), root.getChildren().get(2)),
+					ui.getAll("save", Button.class));
+			assertTrue(ui.getAll("save", Label.class).isEmpty());
+			assertTrue(ui.getAll("missing", Button.class).isEmpty());
+		});
+	}
+
+	@Test
+	void theSameDefinitionAsAFragmentRefusesTheRepeatedId() throws Exception {
+		onFx(() -> assertThrows(InitializationException.class,
+				() -> UIComposer.buildFragment("test/fragments/window")));
 	}
 
 	/** Runs on the FX thread and rethrows what failed there. */
