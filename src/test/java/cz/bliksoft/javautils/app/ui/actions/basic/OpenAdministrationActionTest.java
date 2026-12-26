@@ -1,5 +1,6 @@
 package cz.bliksoft.javautils.app.ui.actions.basic;
 
+import cz.bliksoft.javautils.fx.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -23,15 +24,7 @@ class OpenAdministrationActionTest {
 
 	@BeforeAll
 	static void startFx() throws Exception {
-		CountDownLatch started = new CountDownLatch(1);
-		try {
-			Platform.startup(started::countDown);
-		} catch (IllegalStateException alreadyRunning) {
-			started.countDown();
-		} catch (UnsupportedOperationException | Error noDisplay) {
-			Assumptions.abort("JavaFX cannot start here: " + noDisplay);
-		}
-		assertTrue(started.await(10, TimeUnit.SECONDS));
+		FxTestToolkit.start();
 	}
 
 	private static void setOpen(boolean open) throws ReflectiveOperationException {

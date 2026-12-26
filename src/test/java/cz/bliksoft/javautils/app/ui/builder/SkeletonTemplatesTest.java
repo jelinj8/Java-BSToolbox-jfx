@@ -1,5 +1,6 @@
 package cz.bliksoft.javautils.app.ui.builder;
 
+import cz.bliksoft.javautils.fx.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertSame;
@@ -40,15 +41,7 @@ class SkeletonTemplatesTest {
 
 	@BeforeAll
 	static void setUp() throws Exception {
-		CountDownLatch started = new CountDownLatch(1);
-		try {
-			Platform.startup(started::countDown);
-		} catch (IllegalStateException alreadyRunning) {
-			started.countDown();
-		} catch (UnsupportedOperationException | Error noDisplay) {
-			Assumptions.abort("JavaFX cannot start here: " + noDisplay);
-		}
-		assertTrue(started.await(10, TimeUnit.SECONDS));
+		FxTestToolkit.start();
 
 		importResource("/cz/bliksoft/javautils/xmlfilesystem/FilesystemModule.xml", "skeletonTest-fs");
 		importResource("/cz/bliksoft/javautils/app/ui/BSAppUI.xml", "skeletonTest-ui");

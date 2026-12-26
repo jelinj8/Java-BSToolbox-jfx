@@ -239,6 +239,10 @@
 				<groupId>org.apache.maven.plugins</groupId>
 				<artifactId>maven-surefire-plugin</artifactId>
 				<version>3.5.5</version>
+				<configuration>
+					<!-- a test waiting for the FX thread must not hold a CI runner for hours -->
+					<forkedProcessTimeoutInSeconds>900</forkedProcessTimeoutInSeconds>
+				</configuration>
 			</plugin>
 			<plugin>
 				<groupId>org.codehaus.mojo</groupId>

@@ -1,5 +1,6 @@
 package cz.bliksoft.javautils.app.ui.builder;
 
+import cz.bliksoft.javautils.fx.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNull;
@@ -42,15 +43,7 @@ class UIFragmentTest {
 
 	@BeforeAll
 	static void setUp() throws Exception {
-		CountDownLatch started = new CountDownLatch(1);
-		try {
-			Platform.startup(started::countDown);
-		} catch (IllegalStateException alreadyRunning) {
-			started.countDown();
-		} catch (UnsupportedOperationException | Error noDisplay) {
-			Assumptions.abort("JavaFX cannot start here: " + noDisplay);
-		}
-		assertTrue(started.await(10, TimeUnit.SECONDS));
+		FxTestToolkit.start();
 
 		// the loaders: type="Class" from BSToolbox, the UI ones from BSAppUI
 		importResource("/cz/bliksoft/javautils/xmlfilesystem/FilesystemModule.xml", "fragmentTest-fs");

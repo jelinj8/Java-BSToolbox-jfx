@@ -1,5 +1,6 @@
 package cz.bliksoft.javautils.fx.controls.dialogs;
 
+import cz.bliksoft.javautils.fx.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.junit.jupiter.api.Assumptions.assumeTrue;
@@ -26,15 +27,7 @@ class BSDialogsTest {
 
 	@BeforeAll
 	static void startFx() {
-		try {
-			Platform.startup(() -> {
-			});
-			fxStarted = true;
-		} catch (IllegalStateException alreadyStarted) {
-			fxStarted = true;
-		} catch (RuntimeException | UnsatisfiedLinkError noDisplay) {
-			fxStarted = false;
-		}
+		fxStarted = FxTestToolkit.available();
 	}
 
 	@Test

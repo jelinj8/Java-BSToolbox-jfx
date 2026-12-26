@@ -1,5 +1,6 @@
 package cz.bliksoft.javautils.app.ui.builder.loaders.menu;
 
+import cz.bliksoft.javautils.fx.FxTestToolkit;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
@@ -22,14 +23,7 @@ class MenuContextItemsTest {
 
 	@Test
 	void theItemsFollowTheCurrentContext() throws Exception {
-		try {
-			Platform.startup(() -> {
-			});
-		} catch (IllegalStateException alreadyRunning) {
-			// fine
-		} catch (UnsupportedOperationException | Error noDisplay) {
-			Assumptions.abort("JavaFX cannot start here: " + noDisplay);
-		}
+		FxTestToolkit.start();
 		CompletableFuture<Void> done = new CompletableFuture<>();
 		Platform.runLater(() -> {
 			Context previous = Context.getCurrentContext().getContext();
