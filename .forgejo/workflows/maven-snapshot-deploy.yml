@@ -3,17 +3,14 @@
 # in pom.xml (existing house convention), so this deploys via Maven's -DaltDeploymentRepository
 # flag instead - no pom.xml edit needed for that part.
 #
-# EXTRA_MAVEN_OWNERS (new, 2026-08-01): this project depends on cz.bliksoft.java:common-java-utils
+# MAVEN_OWNERS (new, 2026-08-01): this project depends on cz.bliksoft.java:common-java-utils
 # from Java-BSToolbox, published under this same org. Rather than adding <repositories> to
 # pom.xml (which would affect every environment that builds this code, including local dev
 # machines that already configure these repos in their own ~/.m2/settings.xml), the extra read
-# repositories are generated into this CI-only settings.xml instead, driven by a plain list of
-# owner names below - add more owners here (space-separated) if this project ever needs to read
-# from additional orgs/users, no other change needed. Each extra owner reuses this same
-# ORG_PACKAGES_TOKEN for reads - Forgejo requires auth to read Maven packages even under a public
-# org (confirmed 2026-08-01 - unlike the container/OCI registry, which is anonymously public for
-# public orgs). If a future owner needs a different read credential than this job's own
-# ORG_PACKAGES_TOKEN, this loop will need a matching per-owner token secret added too.
+# repositories (for dependencies and Maven plugins) are written into a CI-only settings.xml by
+# forgejo-maven-settings of the maven-jdk image, from the list of owner names below - add more owners here (space-separated) if this project ever needs to read
+# from additional orgs/users, no other change needed. All owners are read
+# with this same ORG_PACKAGES_TOKEN.
 #
 # This file lives on GitHub (the real source of truth, which Forgejo pull-mirrors) rather than
 # being pushed directly to the Forgejo side - a commit made only on the Forgejo side of a pull
@@ -29,49 +26,19 @@ jobs:
     runs-on: maven-jdk
     env:
       MAVEN_OPTS: "-Dmaven.repo.local=/tmp/m2-repo"
-      EXTRA_MAVEN_OWNERS: "Bliksoft-public"
+      MAVEN_OWNERS: "Bliksoft-public"
     steps:
       - name: Clone repository
         run: |
           git clone --depth 1 --branch "${{ github.ref_name }}" \
             "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@${{ vars.REGISTRY_URL }}/${{ github.repository }}.git" src
 
+      # Maven Central and the registries of MAVEN_OWNERS, for dependencies and plugins; the script is
+      # in the maven-jdk image. The token is read from MVN_TOKEN.
       - name: Write Maven settings.xml
-        run: |
-          cat > settings.xml <<'PART1'
-          <settings xmlns="http://maven.apache.org/SETTINGS/1.0.0">
-            <servers>
-              <server>
-                <id>forgejo-deploy</id>
-                <username>bot</username>
-                <password>${env.MVN_TOKEN}</password>
-              </server>
-          PART1
-
-          for OWNER in $EXTRA_MAVEN_OWNERS; do
-            echo "      <server><id>forgejo-$OWNER</id><username>bot</username><password>\${env.MVN_TOKEN}</password></server>" >> settings.xml
-          done
-
-          cat >> settings.xml <<'PART2'
-            </servers>
-            <profiles>
-              <profile>
-                <id>extra-repos</id>
-                <activation><activeByDefault>true</activeByDefault></activation>
-                <repositories>
-          PART2
-
-          for OWNER in $EXTRA_MAVEN_OWNERS; do
-            echo "          <repository><id>forgejo-$OWNER</id><url>https://${{ vars.REGISTRY_URL }}/api/packages/$OWNER/maven</url></repository>" >> settings.xml
-          done
-
-          cat >> settings.xml <<'PART3'
-                </repositories>
-              </profile>
-            </profiles>
-            <activeProfiles><activeProfile>extra-repos</activeProfile></activeProfiles>
-          </settings>
-          PART3
+        run: forgejo-maven-settings > settings.xml
+        env:
+          REGISTRY_URL: ${{ vars.REGISTRY_URL }}
 
       # -U forces Maven to re-check the registry for newer SNAPSHOT dependencies every run,
       # rather than trusting its default once-per-day update policy - necessary now that the
