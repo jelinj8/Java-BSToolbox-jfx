@@ -16,7 +16,7 @@ import javafx.application.Platform;
 import javafx.scene.Scene;
 import javafx.scene.control.Label;
 
-/** {@link KeyValueEditor#setKeyGraphic}: what a key cell shows after its key. */
+/** {@link KeyValueEditor#setKeyGraphic} and its tooltip: what a key cell shows after its key. */
 class KeyGraphicTest {
 
 	@BeforeAll
@@ -34,18 +34,20 @@ class KeyGraphicTest {
 				data.put("plain", "1");
 				data.put("marked", "2");
 				editor.loadFrom(data);
+				editor.setKeyTooltip(key -> key.equals("marked") ? "what it is" : null);
 				editor.setKeyGraphic(key -> key.equals("marked") ? new Label("badge") : null);
 				new Scene(editor, 400, 300);
 				editor.applyCss();
 				editor.layout();
 				shown.complete(editor.lookupAll(".table-cell").stream().filter(KeyTableCell.class::isInstance)
 						.map(KeyTableCell.class::cast).filter(c -> !c.isEmpty())
-						.map(c -> c.getText() + (c.getGraphic() instanceof Label l ? " [" + l.getText() + "]" : ""))
+						.map(c -> c.getText() + (c.getGraphic() instanceof Label l ? " [" + l.getText() + "]" : "")
+								+ (c.getTooltip() != null ? " " + c.getTooltip().getText() : ""))
 						.sorted().toList());
 			} catch (Throwable e) {
 				shown.completeExceptionally(e);
 			}
 		});
-		assertEquals(List.of("marked [badge]", "plain"), shown.get(20, TimeUnit.SECONDS));
+		assertEquals(List.of("marked [badge] what it is", "plain"), shown.get(20, TimeUnit.SECONDS));
 	}
 }

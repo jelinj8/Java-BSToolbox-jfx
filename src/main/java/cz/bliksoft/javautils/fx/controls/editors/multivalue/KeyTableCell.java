@@ -23,6 +23,7 @@ import javafx.scene.control.TableCell;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tooltip;
 import javafx.scene.control.skin.ComboBoxListViewSkin;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyEvent;
@@ -50,6 +51,9 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 	private final TableColumn<KVEntry<V>, ?> valueColumn;
 	private final ObservableBooleanValue editable;
 	private final ObjectProperty<Function<String, Node>> keyGraphic;
+	private final ObjectProperty<Function<String, String>> keyTooltip;
+
+	private static final double TOOLTIP_WIDTH = 400;
 
 	private KVEntry<V> currentEntry = null;
 	private String originalKey;
@@ -58,12 +62,14 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 
 	KeyTableCell(ObjectProperty<Map<String, Class<?>>> registryProperty,
 			ObservableBooleanValue keysRestrictedToRegistry, TableColumn<KVEntry<V>, ?> valueColumn,
-			ObservableBooleanValue editable, ObjectProperty<Function<String, Node>> keyGraphic) {
+			ObservableBooleanValue editable, ObjectProperty<Function<String, Node>> keyGraphic,
+			ObjectProperty<Function<String, String>> keyTooltip) {
 		this.registryProperty = registryProperty;
 		this.keysRestrictedToRegistry = keysRestrictedToRegistry;
 		this.valueColumn = valueColumn;
 		this.editable = editable;
 		this.keyGraphic = keyGraphic;
+		this.keyTooltip = keyTooltip;
 
 		setOnMouseClicked(e -> {
 			if (e.getClickCount() == 2 && !isEmpty())
@@ -322,6 +328,7 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 		if (empty || currentEntry == null) {
 			setText(null);
 			setGraphic(null);
+			setTooltip(null);
 			return;
 		}
 		showDisplayState(item);
@@ -333,5 +340,15 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 		Node graphic = factory != null && key != null && !key.isBlank() ? factory.apply(key) : null;
 		setGraphic(graphic);
 		setContentDisplay(graphic != null ? ContentDisplay.RIGHT : ContentDisplay.TEXT_ONLY);
+		Function<String, String> texts = keyTooltip.get();
+		String tip = texts != null && key != null && !key.isBlank() ? texts.apply(key) : null;
+		if (tip == null || tip.isBlank())
+			setTooltip(null);
+		else if (getTooltip() == null || !tip.equals(getTooltip().getText())) {
+			Tooltip tooltip = new Tooltip(tip);
+			tooltip.setWrapText(true);
+			tooltip.setMaxWidth(TOOLTIP_WIDTH);
+			setTooltip(tooltip);
+		}
 	}
 }

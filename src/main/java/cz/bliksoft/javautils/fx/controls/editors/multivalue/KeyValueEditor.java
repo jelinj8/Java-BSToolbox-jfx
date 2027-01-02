@@ -125,6 +125,8 @@ public class KeyValueEditor<V> extends VBox {
 	private final ObjectProperty<Predicate<String>> removable = new SimpleObjectProperty<>();
 	/** What the key cells show after the key; {@code null}: nothing. */
 	private final ObjectProperty<Function<String, Node>> keyGraphic = new SimpleObjectProperty<>();
+	/** The tooltips of the key cells; {@code null}: none. */
+	private final ObjectProperty<Function<String, String>> keyTooltip = new SimpleObjectProperty<>();
 	private final SimpleBooleanProperty removeAllowed = new SimpleBooleanProperty();
 	private boolean orderingEnabled = false;
 	private boolean toolbarDialogButton = true;
@@ -188,7 +190,7 @@ public class KeyValueEditor<V> extends VBox {
 		keyCol.setCellValueFactory(r -> r.getValue().key);
 		keyCol.setCellFactory(
 				col -> new KeyTableCell<>(propertyRegistry, keysRestrictedToRegistry, valCol, keysEditable,
-						keyGraphic));
+						keyGraphic, keyTooltip));
 
 		table.getColumns().addAll(keyCol, valCol);
 
@@ -517,6 +519,16 @@ public class KeyValueEditor<V> extends VBox {
 	 */
 	public void setKeyGraphic(Function<String, Node> factory) {
 		keyGraphic.set(factory);
+		table.refresh();
+	}
+
+	/**
+	 * Sets what the tooltip of a key cell says, such as a description of the key.
+	 * The factory is called with the key; {@code null} or an empty text is no
+	 * tooltip. {@code null} (the default): no tooltips.
+	 */
+	public void setKeyTooltip(Function<String, String> factory) {
+		keyTooltip.set(factory);
 		table.refresh();
 	}
 
