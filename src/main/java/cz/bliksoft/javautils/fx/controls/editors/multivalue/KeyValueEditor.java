@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.function.Function;
 import java.util.function.Predicate;
 
 import cz.bliksoft.javautils.app.BSAppJFXMessages;
@@ -122,6 +123,8 @@ public class KeyValueEditor<V> extends VBox {
 	private Runnable removeAction;
 	/** Whether a row may be removed, by its key; {@code null}: every row. */
 	private final ObjectProperty<Predicate<String>> removable = new SimpleObjectProperty<>();
+	/** What the key cells show after the key; {@code null}: nothing. */
+	private final ObjectProperty<Function<String, Node>> keyGraphic = new SimpleObjectProperty<>();
 	private final SimpleBooleanProperty removeAllowed = new SimpleBooleanProperty();
 	private boolean orderingEnabled = false;
 	private boolean toolbarDialogButton = true;
@@ -184,7 +187,8 @@ public class KeyValueEditor<V> extends VBox {
 		keyCol.setEditable(true);
 		keyCol.setCellValueFactory(r -> r.getValue().key);
 		keyCol.setCellFactory(
-				col -> new KeyTableCell<>(propertyRegistry, keysRestrictedToRegistry, valCol, keysEditable));
+				col -> new KeyTableCell<>(propertyRegistry, keysRestrictedToRegistry, valCol, keysEditable,
+						keyGraphic));
 
 		table.getColumns().addAll(keyCol, valCol);
 
@@ -504,6 +508,16 @@ public class KeyValueEditor<V> extends VBox {
 	public void setToolbarDialogButtonEnabled(boolean enabled) {
 		toolbarDialogButton = enabled;
 		updateEditButton(table.getSelectionModel().getSelectedItem());
+	}
+
+	/**
+	 * Sets what the key column shows after a key, such as badges of the property:
+	 * called with the key for each shown cell, it returns a new node each time, or
+	 * {@code null} for the key alone. {@code null} (the default): keys alone.
+	 */
+	public void setKeyGraphic(Function<String, Node> factory) {
+		keyGraphic.set(factory);
+		table.refresh();
 	}
 
 	public void setPreviewAction(Runnable action) {

@@ -3,6 +3,7 @@ package cz.bliksoft.javautils.fx.controls.editors.multivalue;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.function.Function;
 import java.util.function.Supplier;
 
 import cz.bliksoft.javautils.fx.controls.codebooks.CodebookField;
@@ -48,6 +49,7 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 	private final ObservableBooleanValue keysRestrictedToRegistry;
 	private final TableColumn<KVEntry<V>, ?> valueColumn;
 	private final ObservableBooleanValue editable;
+	private final ObjectProperty<Function<String, Node>> keyGraphic;
 
 	private KVEntry<V> currentEntry = null;
 	private String originalKey;
@@ -56,11 +58,12 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 
 	KeyTableCell(ObjectProperty<Map<String, Class<?>>> registryProperty,
 			ObservableBooleanValue keysRestrictedToRegistry, TableColumn<KVEntry<V>, ?> valueColumn,
-			ObservableBooleanValue editable) {
+			ObservableBooleanValue editable, ObjectProperty<Function<String, Node>> keyGraphic) {
 		this.registryProperty = registryProperty;
 		this.keysRestrictedToRegistry = keysRestrictedToRegistry;
 		this.valueColumn = valueColumn;
 		this.editable = editable;
+		this.keyGraphic = keyGraphic;
 
 		setOnMouseClicked(e -> {
 			if (e.getClickCount() == 2 && !isEmpty())
@@ -326,7 +329,9 @@ final class KeyTableCell<V> extends TableCell<KVEntry<V>, String> {
 
 	private void showDisplayState(String key) {
 		setText(key != null ? key : "");
-		setGraphic(null);
-		setContentDisplay(ContentDisplay.TEXT_ONLY);
+		Function<String, Node> factory = keyGraphic.get();
+		Node graphic = factory != null && key != null && !key.isBlank() ? factory.apply(key) : null;
+		setGraphic(graphic);
+		setContentDisplay(graphic != null ? ContentDisplay.RIGHT : ContentDisplay.TEXT_ONLY);
 	}
 }

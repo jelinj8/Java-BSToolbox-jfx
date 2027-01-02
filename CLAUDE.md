@@ -235,6 +235,8 @@ which would drift from the skin's state.
     row (and so its value). A custom `setRemoveAction` (e.g. a confirmation) calls `removeSelected()`:
     removing from `getValues()`/`getItems()` never removes the row, the rows only feed the values. A
     move changes `ListEditor.getItems()` in one `setAll`, so listeners never see an item missing.
+  - `KeyValueEditor.setKeyGraphic(key -> node)` shows something after a key (e.g. badges); a new node
+    for each call, `null` for the key alone.
   - `TableListEditor` extends `ListEditor` with columns of its own (`addColumn(title, width, text[,
     tooltip])`, header shown, no inline editing): double-click, ENTER and Edit run the edit action; the
     list editing (add, remove, removability, ordering with drag and drop, copy/paste) is ListEditor's.

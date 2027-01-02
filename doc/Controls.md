@@ -161,6 +161,9 @@ the registry's names. Set it to `false` to use the registry's names as
 editor.setKeysRestrictedToRegistry(false);
 ```
 
+`setKeyGraphic(key -> node)` shows something after a key, such as badges of the
+property; return a new node for each call, or `null` for the key alone.
+
 Keyboard: Insert to add, Delete to remove, F3 to preview (when a preview action is set),
 Enter to start/commit edit. Shortcuts are loaded from `core/key-bindings/multivalue-editors/`
 and can be overridden per application (see **[UIActions.md — Key Bindings](UIActions.md#key-bindings)**).
